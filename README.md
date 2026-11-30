@@ -1,15 +1,15 @@
 # LIMI
+Expérience Roblox FPS de photographie impossible. Un parcours fini d'espaces liminaux reliés, avec une sortie à comprendre dans chaque salle.
 
-Expérience Roblox à la première personne : photographier la réalité, matérialiser le cliché en volume et trouver une sortie dans une succession d'espaces liminaux.
-
-**Statut : Gate 00 — direction artistique, en attente de validation.** Aucun code ou rendu Roblox n'est encore validé.
-
+**Gate 00 — DA à valider.** Aucun code ni rendu Studio validé.
 - [GDD](docs/GDD.md)
-- [Direction artistique](docs/ART-DIRECTION.md)
-- [Références](docs/REFERENCES.md)
-- [Production et gates](docs/PRODUCTION.md)
-- [Piste technique](docs/TECHNICAL.md)
-- [Journal](docs/STATUS.md)
-- [Instructions agents](AGENTS.md)
+- [Progression originale](docs/PROGRESSION.md)
+- [Bible artistique](docs/ART-DIRECTION.md)
+- [Inspirations](docs/REFERENCES.md)
+- [Première salle](docs/ROOM-01.md)
+- [Technique](docs/TECHNICAL.md)
+- [Production](docs/PRODUCTION.md)
+- [Statut](docs/STATUS.md)
+- [Instructions Claude et autres agents](AGENTS.md)
 
-Les documents détaillés sont préparés sur la branche de préproduction. Ne pas commencer une salle de gameplay avant validation de la référence artistique. Roblox Studio + Blender via Claude Code ; validation humaine sur captures Studio.
+Nom de travail LIMI, issu du dépôt. Les propositions non explicitement validées restent modifiables. Ne pas lancer la production avant validation de l'image cible.
