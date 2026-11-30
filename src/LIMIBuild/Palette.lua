@@ -1,12 +1,12 @@
 --!strict
--- LIMI — palette de matériaux réutilisables (Gate 01).
--- Une entrée = un rôle architectural, pas une salle. Les couleurs dérivent de
--- docs/ART-DIRECTION.md (cibles visuelles sRGB), légèrement corrigées pour le
--- rendu Roblox sous lumière réelle. Matériaux natifs Roblox uniquement
--- (aucune ressource tierce, aucune texture importée).
+-- LIMI — palette de finitions réutilisables (Gate 01B, calée sur REF-01).
+-- Une entrée = un rôle architectural, pas une salle. Les finitions texturées
+-- pointent vers un MaterialVariant de MaterialLibrary (PBR original) ; la
+-- couleur de la pièce reste proche du blanc pour laisser la ColorMap s'exprimer.
 
 export type Finish = {
 	Material: Enum.Material,
+	Variant: string?,
 	Color: Color3,
 	Transparency: number?,
 	Reflectance: number?,
@@ -14,7 +14,7 @@ export type Finish = {
 
 local Palette = {}
 
--- Références DA (pour mémoire / signalétique / UI future)
+-- Références DA (docs/ART-DIRECTION.md) — REF-01 est plus chaude que l'ivoire initial.
 Palette.Ref = {
 	Ivory = Color3.fromHex("E9E6D9"),
 	WarmStone = Color3.fromHex("B9B3A3"),
@@ -25,29 +25,29 @@ Palette.Ref = {
 	Graphite = Color3.fromHex("24292A"),
 }
 
+local WHITE = Color3.fromRGB(255, 255, 255)
+
 local F: { [string]: Finish } = {
-	-- Minéral (~70 %)
-	-- Plâtre mat : SmoothPlastic (la texture Plaster native paraît tachée sous Future).
-	Plaster = { Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(238, 234, 222) },
-	PlasterShade = { Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(222, 218, 205) },
-	-- Sol : A/B Gate 01 (captures REF01) — Marble sombre/veiné, Limestone et
-	-- Sandstone tachés, Concrete et Slate nuageux et froids. Retenu : surface
-	-- unie + joints fins (calepinage 4×4). Texture pierre dédiée = Gate suivant.
-	StoneFloor = { Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(234, 228, 214) },
-	StoneWarm = { Material = Enum.Material.Limestone, Color = Color3.fromRGB(214, 206, 188) },
-	StoneJoint = { Material = Enum.Material.Concrete, Color = Color3.fromRGB(150, 144, 131) },
-	StoneBed = { Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(196, 189, 175) }, -- lit des joints fins
+	-- Minéral (~70 %) — texturé
+	Plaster = { Material = Enum.Material.Plaster, Variant = "LIMI_Plaster", Color = WHITE },
+	PlasterShade = { Material = Enum.Material.Plaster, Variant = "LIMI_Plaster", Color = Color3.fromRGB(238, 232, 222) },
+	StoneFloor = { Material = Enum.Material.Limestone, Variant = "LIMI_Stone", Color = WHITE },
+	StoneWarm = { Material = Enum.Material.Limestone, Variant = "LIMI_Stone", Color = Color3.fromRGB(240, 234, 224) },
+	Concrete = { Material = Enum.Material.Concrete, Variant = "LIMI_Concrete", Color = WHITE },
+	-- lit de pose : sa teinte forme les joints fins entre dalles
+	StoneBed = { Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(176, 160, 140) },
+	StoneJoint = { Material = Enum.Material.Concrete, Variant = "LIMI_Concrete", Color = Color3.fromRGB(200, 196, 190) },
 	-- Ambiance (~25 %)
-	TileWater = { Material = Enum.Material.CeramicTiles, Color = Color3.fromRGB(126, 190, 181) },
-	TileWaterPale = { Material = Enum.Material.CeramicTiles, Color = Color3.fromRGB(176, 211, 203) },
-	TileStone = { Material = Enum.Material.CeramicTiles, Color = Color3.fromRGB(205, 199, 184) },
-	Glass = { Material = Enum.Material.Glass, Color = Color3.fromRGB(205, 226, 232), Transparency = 0.93 },
+	TileWater = { Material = Enum.Material.CeramicTiles, Variant = "LIMI_TileWater", Color = WHITE },
+	Glass = { Material = Enum.Material.Glass, Color = Color3.fromRGB(214, 228, 232), Transparency = 0.86, Reflectance = 0.04 },
 	-- Détails / accents (~5 %)
-	MetalBrushed = { Material = Enum.Material.Metal, Color = Color3.fromRGB(168, 170, 166) },
-	Graphite = { Material = Enum.Material.Metal, Color = Color3.fromRGB(46, 52, 53) },
+	MetalBrushed = { Material = Enum.Material.Metal, Variant = "LIMI_MetalBrushed", Color = WHITE },
+	Graphite = { Material = Enum.Material.Metal, Color = Color3.fromRGB(46, 50, 51) },
 	Terracotta = { Material = Enum.Material.Plaster, Color = Color3.fromHex("B66349") },
-	-- Tirages (aplats abstraits originaux, aucune image de tiers)
-	PaperIvory = { Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(242, 239, 230) },
+	PaperIvory = { Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(240, 236, 228) },
+	-- Rétrocompatibilité Gate 01 (aplats non texturés)
+	TileStone = { Material = Enum.Material.CeramicTiles, Color = Color3.fromRGB(205, 199, 184) },
+	TileWaterPale = { Material = Enum.Material.CeramicTiles, Color = Color3.fromRGB(176, 211, 203) },
 	PrintSky = { Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(184, 216, 232) },
 	PrintShadow = { Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(110, 136, 146) },
 	PrintWater = { Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(150, 200, 192) },
@@ -58,6 +58,7 @@ function Palette.apply(part: BasePart, finishName: string)
 	local f = F[finishName]
 	assert(f, "Palette: finition inconnue " .. finishName)
 	part.Material = f.Material
+	part.MaterialVariant = f.Variant or ""
 	part.Color = f.Color
 	part.Transparency = f.Transparency or 0
 	part.Reflectance = f.Reflectance or 0

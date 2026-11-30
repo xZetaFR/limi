@@ -4,7 +4,7 @@ Utilisé pendant Gate 01 pour synchroniser src/LIMIBuild dans Studio, lancer la
 génération et produire les captures de référence. Ne dépend pas de Rojo.
 
     python tools/studio_mcp.py sync            # pousse src/LIMIBuild -> ServerStorage.LIMIBuild
-    python tools/studio_mcp.py build           # sync + require(Build).Run()
+    python tools/studio_mcp.py build [preset]  # sync + require(Build).Run(preset)
     python tools/studio_mcp.py luau file.lua   # exécute un fichier Luau (mode Edit)
     python tools/studio_mcp.py capture out_dir [Cam_REF01 ...]
                                                # captures depuis Room01/Markers
@@ -99,6 +99,13 @@ def sync(st):
         lines.append(f'do local m = f:FindFirstChild("{name}") if m then m:Destroy() end '
                      f'm = Instance.new("ModuleScript"); m.Name = "{name}"; '
                      f'm.Source = {lua_str(path.read_text(encoding="utf-8"))}; m.Parent = f end')
+    # scripts client (src/LIMIClient/*.client.lua -> StarterPlayerScripts, LocalScript)
+    lines.append('local sps = game:GetService("StarterPlayer").StarterPlayerScripts')
+    for path in sorted((ROOT / "src" / "LIMIClient").glob("*.client.lua")):
+        name = path.name.replace(".client.lua", "")
+        lines.append(f'do local s = sps:FindFirstChild("{name}") if s then s:Destroy() end '
+                     f's = Instance.new("LocalScript"); s.Name = "{name}"; '
+                     f's.Source = {lua_str(path.read_text(encoding="utf-8"))}; s.Parent = sps end')
     lines.append('return "sync ok: " .. #f:GetChildren() .. " modules"')
     return st.luau("\n".join(lines))
 
@@ -109,7 +116,8 @@ def main():
     if cmd in ("sync", "build"):
         print(sync(st))
     if cmd == "build":
-        print(st.luau('return require(game.ServerStorage.LIMIBuild.Build).Run()'))
+        preset = f'"{sys.argv[2]}"' if len(sys.argv) > 2 else "nil"
+        print(st.luau(f'return require(game.ServerStorage.LIMIBuild.Build).Run({preset})'))
     elif cmd == "luau":
         print(st.luau(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")))
     elif cmd == "capture":
@@ -117,9 +125,10 @@ def main():
         out.mkdir(parents=True, exist_ok=True)
         names = sys.argv[3:]
         data = json.loads(st.luau(
-            'local r = {} for _, m in workspace.Environment.Room01.Markers:GetChildren() do '
-            'local p, l = m.Position, m:GetAttribute("LookAt") '
-            'r[m.Name] = {p.X, p.Y, p.Z, l.X, l.Y, l.Z} end '
+            'local r = {} for _, m in workspace.Environment.Room01.Markers:GetDescendants() do '
+            'if m:IsA("BasePart") then local p, l = m.Position, m:GetAttribute("LookAt") '
+            'local key = (m.Parent.Name == "Legacy" and "Legacy_" or "") .. m.Name '
+            'r[key] = {p.X, p.Y, p.Z, l.X, l.Y, l.Z} end end '
             'return game:GetService("HttpService"):JSONEncode(r)'))
         for name, v in sorted(data.items()):
             if names and name not in names:

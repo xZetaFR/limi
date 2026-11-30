@@ -1,0 +1,21 @@
+{
+ "materials/textures/Plaster_Color.png": "rbxassetid://130324793862897",
+ "materials/textures/Plaster_Normal.png": "rbxassetid://91656252463919",
+ "materials/textures/Plaster_Roughness.png": "rbxassetid://73590983944875",
+ "materials/textures/Stone_Color.png": "rbxassetid://135854377981767",
+ "materials/textures/Stone_Normal.png": "rbxassetid://136642843949554",
+ "materials/textures/Stone_Roughness.png": "rbxassetid://82764419049380",
+ "materials/textures/TileWater_Color.png": "rbxassetid://92316728640675",
+ "materials/textures/TileWater_Normal.png": "rbxassetid://91709252245568",
+ "materials/textures/TileWater_Roughness.png": "rbxassetid://99541808814989",
+ "materials/textures/Concrete_Color.png": "rbxassetid://127676188912705",
+ "materials/textures/Concrete_Normal.png": "rbxassetid://133098623034037",
+ "materials/textures/Concrete_Roughness.png": "rbxassetid://84797265377792",
+ "materials/textures/MetalBrushed_Color.png": "rbxassetid://126600565386734",
+ "materials/textures/MetalBrushed_Normal.png": "rbxassetid://133196400297200",
+ "materials/textures/MetalBrushed_Roughness.png": "rbxassetid://74222142178765",
+ "materials/textures/MetalBrushed_Metalness.png": "rbxassetid://114438866512627",
+ "prints/PRINT-01_arcade.png": "rbxassetid://129230938248180",
+ "prints/PRINT-03_escalier.png": "rbxassetid://117436472752104",
+ "prints/PRINT-02_sphere.png": "rbxassetid://120399372841868"
+}

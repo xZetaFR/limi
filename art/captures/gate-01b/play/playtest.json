@@ -1,0 +1,83 @@
+{
+ "T1_spawn": {
+  "eyeY": 4.86,
+  "z": 10.22,
+  "lookZ": -0.45
+ },
+ "T2_walk_into_pit": {
+  "x": -0.0,
+  "y": 3.0,
+  "z": 9.99,
+  "maxY": 3.0
+ },
+ "T3_pit_recovery_nav": "Success",
+ "T3_pit_recovery_pos": {
+  "x": -21.72,
+  "y": 9.6,
+  "z": 14.66,
+  "maxY": 10.29
+ },
+ "T4_running_jump_across": {
+  "x": -0.0,
+  "y": 3.0,
+  "z": 12.0,
+  "maxY": 3.0
+ },
+ "T5_jump_to_catwalk_from_entrance": {
+  "x": 21.5,
+  "y": 3.0,
+  "z": 18.6,
+  "maxY": 3.0
+ },
+ "T6_jump_to_catwalk_from_exit": {
+  "x": 21.5,
+  "y": 3.0,
+  "z": 37.4,
+  "maxY": 3.0
+ },
+ "T7_alcove_recovery_nav": "Success",
+ "T7_alcove_recovery_pos": {
+  "x": -20.67,
+  "y": -9.0,
+  "z": 24.2,
+  "maxY": -9.0
+ },
+ "T8_pose_x-5_nav": "Success",
+ "T8_pose_x-5_pos": {
+  "x": -4.96,
+  "y": 2.99,
+  "z": 40.26,
+  "maxY": 2.99
+ },
+ "T8_pose_x0_nav": "Success",
+ "T8_pose_x0_pos": {
+  "x": 0.11,
+  "y": 2.95,
+  "z": 40.83,
+  "maxY": 3.0
+ },
+ "T8_pose_x5_nav": "Success",
+ "T8_pose_x5_pos": {
+  "x": 6.47,
+  "y": 2.97,
+  "z": 41.64,
+  "maxY": 2.99
+ },
+ "T9_exit_corridor_nav": "sabuiltin_Assistant.rbxm.Assistant.Packages._Index.AssistantUI.AssistantUI.Tools.CharacterNavigationTool:101: sabuiltin_Assistant.rbxm.Assistant.Packages._Index.AssistantUI.AssistantUI.Util.TestAutomationUtils:740: Can not find a route to the destination",
+ "T9_exit_corridor_pos": {
+  "x": 5.74,
+  "y": 3.0,
+  "z": 41.82,
+  "maxY": 3.0
+ },
+ "T10_perf": {
+  "avgFps": 59.9,
+  "worstFrameMs": 19.0,
+  "memMb": 2068,
+  "parts": 309,
+  "unions": 6,
+  "instances": 665,
+  "viewport": "1391x628"
+ },
+ "video": "{\"status\":\"completed\",\"warnings\":[],\"recording_id\":\"wob-26160000108\",\"artifacts\":{\"manifest\":\"C:\\\\Users\\\\zulus\\\\AppData\\\\Local\\\\Roblox\\\\tmp-capture-storage\\\\mcp\\\\9E127A49-C72A-44D1-BA22-77EA823CB682\\\\manifest.json\",\"frame_times\":\"C:\\\\Users\\\\zulus\\\\AppData\\\\Local\\\\Roblox\\\\tmp-capture-storage\\\\mcp\\\\9E127A49-C72A-44D1-BA22-77EA823CB682\\\\pts.json\",\"video\":\"C:\\\\Users\\\\zulus\\\\AppData\\\\Local\\\\Roblox\\\\tmp-capture-storage\\\\mcp\\\\9E127A49-C72A-44D1-BA22-77EA823CB682\\\\wob-26160000108.mp4\"}}"
+}

@@ -9,6 +9,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local Room01 = require(script.Parent.Room01)
 local LightingPreset = require(script.Parent.LightingPreset)
+local MaterialLibrary = require(script.Parent.MaterialLibrary)
 
 local Build = {}
 
@@ -22,7 +23,7 @@ local function folder(parent: Instance, name: string): Instance
 	return f :: Instance
 end
 
-function Build.Run(): string
+function Build.Run(preset: string?): string
 	local t0 = os.clock()
 	-- Gabarit de place vierge : retirer baseplate et spawn par défaut.
 	for _, name in { "Baseplate", "SpawnLocation" } do
@@ -32,13 +33,14 @@ function Build.Run(): string
 		end
 	end
 
+	MaterialLibrary.Ensure() -- MaterialVariant partagés (avant toute pièce)
 	local env = folder(Workspace, "Environment")
 	local old = env:FindFirstChild("Room01")
 	if old then
 		old:Destroy()
 	end
 	local room = Room01.Build(env, CFrame.identity)
-	LightingPreset.ApplyRoom01()
+	LightingPreset.Apply(preset)
 
 	-- Cadre FPS minimal pour juger l'échelle en Play (aucun gameplay ajouté).
 	StarterPlayer.CameraMode = Enum.CameraMode.LockFirstPerson

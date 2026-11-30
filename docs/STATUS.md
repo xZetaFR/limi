@@ -1,12 +1,27 @@
 # Statut — 2026-11-30
-Gate 01 livré en branche `feat/gate-01-room-01-foundation`, **en attente de revue**. Rapport : [reports/GATE-01.md](reports/GATE-01.md).
+Gate 01B (fidélité visuelle) livré en branche `feat/gate-01b-visual-fidelity`, **en attente de revue**. Rapport : [reports/GATE-01B.md](reports/GATE-01B.md). Gate 01 : [reports/GATE-01.md](reports/GATE-01.md).
 
-Validé par utilisateur : Roblox ; liminal ; appareil photo ; inspiration mécanique Viewfinder/Superliminal ; jeu avec sortie et progression cohérente ; salles originales ; DA en premier ; production via Claude/Roblox MCP/Blender MCP ; retours à chaque étape ; lancement du Gate 01 (Salle 01 + kit minimal).
+**Validé par la direction** :
+- Roblox ; liminal ; appareil photo ; inspiration mécanique Viewfinder/Superliminal ;
+- jeu avec sortie et progression cohérente ; salles originales ;
+- DA en premier ; production via Claude, Roblox MCP et Blender MCP ; retours à chaque étape ;
+- fondation technique Gate 01 ;
+- **REF-01 approuvée** comme référence artistique officielle (`art/references/REF-01.png`, voir ART-DIRECTION).
 
-Proposé, non validé : nom LIMI, Centre des images, palette, composition Galerie des tirages, solo initial, nombre/durée des salles, ordre exact, contrôles et détail des capacités. Gate 01 : vitrage de l'alcôve, finitions lisses (sol/murs), lumière du matin rasante, taille du portail de sortie.
+**Proposé, non validé** :
+- nom LIMI, Centre des images, nombre et durée des salles, ordre exact, contrôles, solo ;
+- rendu Gate 01B : lumière « Matin », matériaux PBR maison, fosse pleine largeur sans rives latérales, passerelle à Y 5.
 
-Fait : Salle 01 générée dans Studio (`LIMINAL.rbxl`, `Workspace/Environment/Room01`) par générateur versionné `src/LIMIBuild` ; kit v0 de 15 modules ; captures `art/captures/gate-01/` ; tests Play : chute et sortie de fosse, sortie inatteignable sans pont, 3 poses de passerelle franchissables.
+**Fait** :
+- Salle 01 v2 générée (`LIMINAL.rbxl`, `Workspace/Environment/Room01`) : voûte, arcs, baies, alcôve ouverte ;
+- 5 MaterialVariant originaux (sources Blender dans `art/materials`) ;
+- 3 tirages originaux (`art/prints`) ;
+- captures Edit et Play dans `art/captures/gate-01b` ;
+- déplacements et sauts validés en Play par l'utilisateur ; 3 poses de passerelle franchissables ; 60 FPS.
 
-Blocages / à vérifier : image REF-01 toujours absente (comparaison faite contre les docs) ; `Lighting.Technology` à régler à la main sur Future ; MCP Roblox Studio à déclarer pour ce projet dans Claude Code ; performance non mesurée ; capture géométrique et découpe à confirmer (Gate 02).
+**À vérifier / blocages** :
+- remontée de fosse non retestée automatiquement depuis la v2 ;
+- arêtes non adoucies ;
+- capture géométrique et découpe à confirmer (Gate 02).
 
-Prochaine action : revue des captures Gate 01 et décisions (vitrage, portail, matériaux), puis REF-01 ; ne pas démarrer Gate 02 sans accord.
+**Prochaine action** : revue Gate 01B et décision sur les rives latérales (écart de composition principal). Ne pas démarrer Gate 02 sans accord.

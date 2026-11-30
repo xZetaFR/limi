@@ -177,7 +177,7 @@ end
 
 ---------------------------------------------------------------------------
 -- 5. Dalle / sol calepiné. Pivot = centre du plan de marche.
-type FloorSpec = { w: number, d: number, tile: number, gap: number?, thick: number?, depth: number?, finish: string?, joint: string? }
+type FloorSpec = { w: number, d: number, tile: number, gap: number?, thick: number?, depth: number?, finish: string?, joint: string?, jitter: number? }
 function Kit.Floor(s: FloorSpec): Model
 	local m = rootModel("Floor", "Floor")
 	local gap = s.gap or 0.04
@@ -193,13 +193,19 @@ function Kit.Floor(s: FloorSpec): Model
 	tiles.Parent = m
 	for i = 0, nx - 1 do
 		for j = 0, nz - 1 do
-			newPart(
+			local t = newPart(
 				tiles,
 				string.format("T_%02d_%02d", i, j),
 				V3(tx - gap, thick, tz - gap),
 				CF(-s.w / 2 + tx * (i + 0.5), -thick / 2, -s.d / 2 + tz * (j + 0.5)),
 				s.finish or "StoneFloor"
 			)
+			-- variation de teinte déterministe d'une dalle à l'autre (pierre naturelle)
+			if s.jitter then
+				local v = s.jitter * (((i * 73 + j * 151 + 7) % 17) / 16)
+				-- les dalles plus sombres sont aussi un peu plus chaudes
+				t.Color = Color3.new(t.Color.R * (1 - v * 0.6), t.Color.G * (1 - v * 0.85), t.Color.B * (1 - v))
+			end
 		end
 	end
 	return m
@@ -348,6 +354,161 @@ function Kit.Print(w: number, h: number, variant: string?): Model
 		local img = newPart(m, "Image", V3(w * 0.55, h * 0.5, 0.02), CF(0, h * 0.54, -fd - 0.03), variant)
 		decor(img)
 	end
+	return m
+end
+
+---------------------------------------------------------------------------
+-- GATE 01B — modules ajoutés pour atteindre REF-01
+---------------------------------------------------------------------------
+
+-- 14. Mur percé de baies cintrées traversantes (une seule CSG).
+-- openings : { x = centre le long de X local, w = largeur, bottom = bas de la
+-- baie depuis le pied du mur, spring = naissance de l'arc depuis le pied }.
+type ArchedOpening = { x: number, w: number, bottom: number, spring: number }
+type ArchedWallSpec = { length: number, h: number, t: number, openings: { ArchedOpening }, finish: string? }
+function Kit.ArchedWall(s: ArchedWallSpec): UnionOperation
+	local finish = s.finish or "Plaster"
+	local wall = newPart(nil, "ArchedWall", V3(s.length, s.h, s.t), CF(0, s.h / 2, 0), finish)
+	local cutters = {}
+	for i, o in s.openings do
+		local rectH = o.spring - o.bottom
+		local b = Instance.new("Part")
+		b.Anchored = true
+		b.Size = V3(o.w, rectH, s.t + 1)
+		b.CFrame = CF(o.x, o.bottom + rectH / 2, 0)
+		table.insert(cutters, b)
+		table.insert(cutters, zCylinder("Arc" .. i, o.w / 2, s.t + 1, V3(o.x, o.spring, 0)))
+	end
+	local u = subtract(wall, cutters, finish, Enum.CollisionFidelity.PreciseConvexDecomposition)
+	u.PivotOffset = u.CFrame:Inverse() * CFrame.identity
+	u:SetAttribute("KitModule", "ArchedWall")
+	return u
+end
+
+-- 15. Voûte en berceau (axe Z local). Pivot = centre de la ligne de naissance.
+-- Hors d'atteinte du joueur : pas de collision.
+type VaultSpec = { w: number, d: number, r: number, top: number, finish: string? }
+function Kit.Vault(s: VaultSpec): UnionOperation
+	local finish = s.finish or "Plaster"
+	local block = newPart(nil, "Vault", V3(s.w, s.top, s.d), CF(0, s.top / 2, 0), finish)
+	local cyl = zCylinder("Intrados", s.r, s.d + 1, V3(0, 0, 0))
+	local u = subtract(block, { cyl }, finish, Enum.CollisionFidelity.Box)
+	u.CanCollide = false
+	u.CanQuery = false -- sa boîte de collision fausserait raycasts et futures captures
+	u.PivotOffset = u.CFrame:Inverse() * CFrame.identity
+	u:SetAttribute("KitModule", "Vault")
+	return u
+end
+
+-- 16. Menuiserie vitrée à petits bois (grille + vitre), posée dans l'épaisseur
+-- d'une baie : les barres qui dépassent de l'arc disparaissent dans le mur.
+function Kit.WindowGrid(w: number, h: number, cols: number, rows: number): Model
+	local m = rootModel("WindowGrid", "WindowGrid")
+	local pane = newPart(m, "Pane", V3(w, h, 0.06), CF(0, h / 2, 0), "Glass")
+	pane.CastShadow = false
+	pane.CanCollide = true
+	local bar = 0.11
+	for i = 0, cols do
+		decor(newPart(m, "V" .. i, V3(bar, h, 0.3), CF(-w / 2 + w / cols * i, h / 2, 0), "MetalBrushed"))
+	end
+	for j = 0, rows do
+		decor(newPart(m, "H" .. j, V3(w, bar, 0.3), CF(0, h / rows * j, 0), "MetalBrushed"))
+	end
+	return m
+end
+
+-- 17. Banc minéral (deux appuis + assise).
+function Kit.Bench(length: number, finish: string?): Model
+	local m = rootModel("Bench", "Bench")
+	local f = finish or "StoneWarm"
+	local h, d = 1.5, 1.8
+	newPart(m, "Seat", V3(length, 0.4, d), CF(0, h - 0.2, 0), f)
+	for _, sx in { -1, 1 } do
+		newPart(m, "Leg", V3(0.5, h - 0.4, d - 0.2), CF(sx * (length / 2 - 0.6), (h - 0.4) / 2, 0), f)
+	end
+	return m
+end
+
+-- 18. Tuyauterie technique verticale (décor, sans collision). Pivot = pied.
+function Kit.Pipe(length: number, radius: number, finish: string?): Model
+	local m = rootModel("Pipe", "Pipe")
+	local f = finish or "MetalBrushed"
+	local function ring(name: string, y: number, r: number, hgt: number)
+		local p = newPart(m, name, V3(hgt, r * 2, r * 2), CF(0, y, 0) * CFrame.Angles(0, 0, math.rad(90)), f)
+		p.Shape = Enum.PartType.Cylinder
+		decor(p)
+	end
+	ring("Body", length / 2, radius, length)
+	local n = math.max(1, math.floor(length / 6))
+	for i = 1, n do
+		ring("Collar" .. i, length / (n + 1) * i, radius * 1.25, 0.25)
+	end
+	return m
+end
+
+-- 19. Applique linéaire (lumière d'entretien chaude, discrète). Pivot = centre bas du dos.
+function Kit.WallLamp(length: number): Model
+	local m = rootModel("WallLamp", "WallLamp")
+	local body = newPart(m, "Body", V3(length, 0.25, 0.5), CF(0, 0.125, -0.25), "MetalBrushed")
+	decor(body)
+	local light = Instance.new("SurfaceLight")
+	light.Face = Enum.NormalId.Bottom
+	light.Color = Color3.fromRGB(255, 214, 170)
+	light.Brightness = 1.2
+	light.Range = 12
+	light.Angle = 120
+	light.Shadows = true
+	light.Parent = body
+	return m
+end
+
+-- 20. Tirage photographique encadré (image originale). Pivot = centre bas du dos.
+function Kit.PhotoPrint(w: number, h: number, image: string): Model
+	local m = rootModel("PhotoPrint", "PhotoPrint")
+	local fd = 0.12
+	local frame = newPart(m, "Frame", V3(w, h, fd), CF(0, h / 2, -fd / 2), "Graphite")
+	local mat = newPart(m, "Mat", V3(w - 0.16, h - 0.16, 0.02), CF(0, h / 2, -fd - 0.01), "PaperIvory")
+	-- ratio des rendus 4:5 (640×800), légèrement remonté dans le passe-partout
+	local iw = math.min(w * 0.7, (h * 0.72) / 1.25)
+	local img = newPart(m, "Image", V3(iw, iw * 1.25, 0.02), CF(0, h / 2 + h * 0.03, -fd - 0.03), "PaperIvory")
+	local decal = Instance.new("Decal")
+	decal.Texture = image
+	decal.Face = Enum.NormalId.Front
+	decal.Parent = img
+	for _, p in { frame, mat, img } do
+		decor(p)
+	end
+	return m
+end
+
+-- 21. Passerelle d'entretien ouverte (Gate 01B) : tablier métal, garde-corps
+-- d'un seul côté, consoles côté mur. Longueur le long de Z local ;
+-- pivot = dessus du tablier ; railSide = +1 / -1 (X local) ; consoles à l'opposé.
+type OpenCatwalkSpec = { length: number, width: number, railSide: number, railHeight: number? }
+function Kit.OpenCatwalk(s: OpenCatwalkSpec): Model
+	local m = rootModel("Catwalk", "Catwalk")
+	local deck = 0.35
+	newPart(m, "Deck", V3(s.width - 0.3, deck, s.length), CF(0, -deck / 2, 0), "MetalBrushed")
+	for _, side in { -1, 1 } do
+		newPart(m, side < 0 and "StringerL" or "StringerR", V3(0.15, 0.7, s.length), CF(side * (s.width / 2 - 0.075), -0.3, 0), "MetalBrushed")
+	end
+	local r = Kit.Railing({ length = s.length - 0.2, height = s.railHeight or 3.2, every = 4 })
+	r.Name = "Rail"
+	r:PivotTo(CF(s.railSide * (s.width / 2 - 0.1), 0, 0) * CFrame.Angles(0, math.rad(90), 0))
+	r.Parent = m
+	-- consoles triangulées côté mur (font partie du fragment photographié)
+	local wallX = -s.railSide * (s.width / 2 + 0.15) -- plan du mur porteur
+	local n = math.max(2, math.round(s.length / 5))
+	for i = 0, n do
+		local z = -s.length / 2 + 0.6 + (s.length - 1.2) / n * i
+		local a = V3(wallX, -2.8, z) -- ancrage bas dans le mur
+		local b = V3(wallX + s.railSide * s.width * 0.6, -deck, z) -- sous le tablier
+		local strut = newPart(m, "Bracket" .. i, V3(0.2, 0.25, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), "MetalBrushed")
+		decor(strut)
+		local arm = newPart(m, "Arm" .. i, V3(s.width * 0.7, 0.25, 0.2), CF(wallX + s.railSide * s.width * 0.35, -deck - 0.125, z), "MetalBrushed")
+		decor(arm)
+	end
+	m.PrimaryPart = m:FindFirstChild("Deck") :: BasePart
 	return m
 end
 

@@ -13,5 +13,12 @@ Une source naturelle principale justifiée par la géométrie, ombres lisibles, 
 ## Objet signature
 Appareil instantané original, boîtier graphite, détail ivoire, viseur mécanique, bande papier blanc cassé. Pas de marque commerciale. La photo conserve le cadrage, apparaît avec un bref développement, se matérialise par une frontière géométrique nette, sans particules envahissantes. Sons : obturateur, papier, réverbération discrète, air et pas.
  
-## Gate 00
-Une image cible originale 16:9 FPS de la Galerie des tirages. On juge composition, matériaux, échelle, lumière, identité. La direction doit la valider avant le prompt de production. Fichier à conserver dans art/references/ avec identifiant REF-01 et version. Le schéma ROOM-01 est un plan fonctionnel, pas une image cible. Aucun rendu Studio n'est approuvé.
+## Gate 00 — REF-01 approuvée (2026-11-30)
+Image cible officielle : [art/references/REF-01.png](../art/references/REF-01.png) (1672×941, v1, conservée sans modification). Validée par la direction lors du prompt Gate 01B. Elle prévaut sur les interprétations architecturales antérieures (y compris le schéma ROOM-01, qui reste un plan fonctionnel), sous réserve des contraintes de gameplay. Aucun rendu Studio n'est encore approuvé.
+
+Ce que REF-01 fixe, et qui vaut pour les salles suivantes :
+- **Lumière** : soleil chaud, de matin, qui entre par de grandes baies. Il projette au sol et sur les murs la grille des petits bois, nette et géométrique. Les vides restent dans l'ombre ; les ombres sont chaudes, jamais grises ni bleutées.
+- **Architecture** : nef voûtée rythmée par de grands arcs doubleaux, sans poutres. À gauche, des baies monumentales cintrées à petits bois sur un soubassement bas. Des alcôves profondes, cintrées elles aussi. La sortie est une simple porte rectangulaire, cadrée par l'arc du fond.
+- **Matières** : plâtre beige chaud mat ; grandes dalles de pierre beige satinée aux teintes légèrement variées ; mosaïque vert d'eau désaturée (sauge) en soubassement et en rive ; béton minéral dans les parties techniques ; métal clair brossé pour les passerelles et garde-corps.
+- **Détails** : peu nombreux et fonctionnels (banc minéral, tuyauterie technique, appliques). Tirages noir et blanc d'architecture, originaux.
+- **Palette** : REF-01 est plus chaude que l'ivoire #E9E6D9 ; elle fait référence pour les teintes. Le vert d'eau #75B9B0 se lit désaturé (sauge), jamais turquoise saturé.

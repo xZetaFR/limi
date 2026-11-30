@@ -1,7 +1,7 @@
 # LIMI
 Expérience Roblox FPS de photographie impossible. Un parcours fini d'espaces liminaux reliés, avec une sortie à comprendre dans chaque salle.
 
-**Gate 01 — Salle 01 livrée en branche, en revue.** Aucun rendu Studio validé. Générateur Studio : `src/LIMIBuild` (voir [rapport Gate 01](docs/reports/GATE-01.md)).
+**Gate 01B — fidélité visuelle à REF-01, en revue.** Référence approuvée : `art/references/REF-01.png`. Générateur Studio : `src/LIMIBuild` (rapports [Gate 01](docs/reports/GATE-01.md), [Gate 01B](docs/reports/GATE-01B.md)).
 - [GDD](docs/GDD.md)
 - [Progression originale](docs/PROGRESSION.md)
 - [Bible artistique](docs/ART-DIRECTION.md)
