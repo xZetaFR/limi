@@ -12,6 +12,7 @@ local MeshLibrary = {}
 
 MeshLibrary.AssetIds = {
 	LIMI_Rib = 110326302691058,
+	LIMI_RibLow = 104414592558822, -- Gate 01C : naissance 12, clé 32
 	LIMI_Nosing = 139196308093704,
 	LIMI_Planter = 115527217136083,
 	LIMI_Plant = 135477196158950,
@@ -20,6 +21,7 @@ MeshLibrary.AssetIds = {
 -- tailles source en studs (cf. limi_meshes.py)
 local STUDS: { [string]: Vector3 } = {
 	LIMI_Rib = Vector3.new(48, 41, 3),
+	LIMI_RibLow = Vector3.new(48, 41, 3),
 	LIMI_Nosing = Vector3.new(1, 0.45, 1),
 	LIMI_Planter = Vector3.new(2.8, 2.55, 2.8),
 	LIMI_Plant = Vector3.new(4.47, 2.97, 4.35),

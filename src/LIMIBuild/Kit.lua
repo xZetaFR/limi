@@ -531,17 +531,18 @@ local function meshBase(name: string, size: Vector3, finish: string): MeshPart?
 	return m
 end
 
--- Arc doubleau à arêtes adoucies (48 × 41 × 3, ouverture 40, naissance 17).
+-- Arc doubleau à arêtes adoucies (48 × 41 × 3, ouverture 40).
+-- low = true : LIMI_RibLow, naissance 12 (clé 32) ; sinon naissance 17.
 -- Mêmes cotes et même pivot que Kit.Arch : remplaçable à l'identique.
-function Kit.MeshRib(finish: string?): PVInstance
-	local m = meshBase("LIMI_Rib", V3(48, 41, 3), finish or "Plaster")
+function Kit.MeshRib(finish: string?, low: boolean?): PVInstance
+	local m = meshBase(if low then "LIMI_RibLow" else "LIMI_Rib", V3(48, 41, 3), finish or "Plaster")
 	if m then
 		pcall(function()
 			(m :: MeshPart).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
 		end)
 		return m
 	end
-	return Kit.Arch({ w = 48, h = 41, t = 3, ow = 40, spring = 17, finish = finish })
+	return Kit.Arch({ w = 48, h = 41, t = 3, ow = 40, spring = if low then 12 else 17, finish = finish })
 end
 
 -- Nez de rive arrondi, le long de X local ; profil 0,45 × depth ; pivot centre bas.
@@ -580,6 +581,82 @@ function Kit.PlanterWithPlant(): Model
 		leaves.Parent = root
 	end
 	return root
+end
+
+---------------------------------------------------------------------------
+-- GATE 01C — direction « démonstrateur photo » (docs/PHOTO-SYSTEM-DEMO.md)
+---------------------------------------------------------------------------
+
+-- 23. Tympan plein en demi-disque (tête cintrée d'une baie rectangulaire).
+-- Pivot = centre de la corde (en bas), face avant -Z.
+function Kit.Tympanum(r: number, t: number, finish: string?): UnionOperation
+	local f = finish or "Plaster"
+	local disc = zCylinder("Tympanum", r, t, V3(0, 0, 0))
+	disc.Anchored = true
+	Palette.apply(disc, f)
+	local below = Instance.new("Part")
+	below.Anchored = true
+	below.Size = V3(r * 2 + 1, r + 1, t + 1)
+	below.CFrame = CF(0, -(r + 1) / 2, 0)
+	local u = subtract(disc, { below }, f, Enum.CollisionFidelity.Box)
+	u.PivotOffset = u.CFrame:Inverse() * CFrame.identity
+	u:SetAttribute("KitModule", "Tympanum")
+	return u
+end
+
+-- 24. Passerelle à degrés avec palier (fragment photographiable Gate 01C).
+-- Longueur le long de Z local, pivot = niveau des extrémités (Y 0), centre.
+-- Profil : `steps` marches montantes, palier, `steps` marches descendantes.
+-- Franchit un vide de (length - 2 × appui) en reposant à niveau sur deux rives.
+type StepBridgeSpec = { length: number, width: number, steps: number, rise: number, run: number, railHeight: number? }
+function Kit.StepBridge(s: StepBridgeSpec): Model
+	local m = rootModel("StepBridge", "StepBridge")
+	local L, w = s.length, s.width
+	local top = s.rise * s.steps
+	local flight = s.run * s.steps
+	local slab = 0.5
+	local function surface(z: number): number -- hauteur de marche sous z
+		local d = math.min(z + L / 2, L / 2 - z)
+		if d >= flight then
+			return top
+		end
+		return s.rise * math.min(s.steps, math.floor(d / s.run) + 1)
+	end
+	for side = -1, 1, 2 do
+		for i = 1, s.steps do
+			local zc = side * (L / 2 - s.run * (i - 0.5))
+			local y = s.rise * i
+			newPart(m, string.format("Step%s%d", side < 0 and "A" or "B", i), V3(w - 0.3, slab, s.run), CF(0, y - slab / 2, zc), "StoneWarm")
+		end
+	end
+	local landing = newPart(m, "Landing", V3(w - 0.3, slab, L - 2 * flight), CF(0, top - slab / 2, 0), "StoneWarm")
+	-- limons métalliques suivant le profil, et garde-corps des deux côtés
+	local rh = s.railHeight or 3.2
+	local zs = { -L / 2 + 0.3, -L / 2 + flight, 0, L / 2 - flight, L / 2 - 0.3 }
+	for sx = -1, 1, 2 do
+		local x = sx * (w / 2 - 0.1)
+		local prev: Vector3? = nil
+		local prevBase: Vector3? = nil
+		for k, z in zs do
+			local yb = if k == 1 or k == #zs then s.rise else surface(z)
+			local base = V3(x, yb, z)
+			local post = newPart(m, string.format("Post%d_%d", sx, k), V3(0.15, rh, 0.3), CF(x, yb + rh / 2, z), "MetalBrushed")
+			local _ = post
+			local head = V3(x, yb + rh, z)
+			if prev and prevBase then
+				local function bar(name: string, a: Vector3, b: Vector3, size: number)
+					newPart(m, name, V3(size, size, (b - a).Magnitude + 0.1), CFrame.lookAt((a + b) / 2, b), "MetalBrushed")
+				end
+				bar(string.format("Rail%d_%d", sx, k), prev, head, 0.16)
+				local sa, sb = prevBase - V3(0, slab + 0.2, 0), base - V3(0, slab + 0.2, 0)
+				bar(string.format("Stringer%d_%d", sx, k), sa, sb, 0.35)
+			end
+			prev, prevBase = head, base
+		end
+	end
+	m.PrimaryPart = landing
+	m:SetAttribute("Top", top)
+	return m
 end
 
 return Kit

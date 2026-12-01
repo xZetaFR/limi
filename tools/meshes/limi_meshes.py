@@ -95,9 +95,10 @@ def export(sc, ob, name):
     return path
 
 
-def rib(sc):
-    """Arc doubleau : profil (X, Z) extrudé sur Y (épaisseur), Z vers le haut."""
-    W, H, T, OW, SPRING = 48.0, 41.0, 3.0, 40.0, 17.0
+def rib(sc, name="LIMI_Rib", SPRING=17.0):
+    """Arc doubleau : profil (X, Z) extrudé sur Y (épaisseur), Z vers le haut.
+    LIMI_RibLow (Gate 01C) : naissance 12 → clé 32, cadre le mur du fond comme REF-01."""
+    W, H, T, OW = 48.0, 41.0, 3.0, 40.0
     r = OW / 2
     pts = [(-W / 2, 0), (-r, 0), (-r, SPRING)]
     n = 48
@@ -112,13 +113,13 @@ def rib(sc):
     moved = [e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)]
     bmesh.ops.translate(bm, vec=(0, T, 0), verts=moved)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new("LIMI_Rib")
+    me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
     uv_box(me, 12.0)
-    ob = link(sc, "LIMI_Rib", me, mat("LIMI_Rib_Plaster", (0.9, 0.85, 0.77)))
+    ob = link(sc, name, me, mat("LIMI_Rib_Plaster", (0.9, 0.85, 0.77)))
     bevel(ob, 0.35, 3)
-    return export(sc, ob, "LIMI_Rib")
+    return export(sc, ob, name)
 
 
 def nosing(sc):
@@ -194,7 +195,7 @@ def plant(sc):
 def run():
     sc = new_scene()
     out = {}
-    for fn in (rib, nosing, planter, plant):
+    for fn in (rib, lambda s: rib(s, "LIMI_RibLow", 12.0), nosing, planter, plant):
         p = fn(sc)
         ob = sc.collection.objects[-1]
         dg = bpy.context.evaluated_depsgraph_get()

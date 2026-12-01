@@ -32,9 +32,12 @@ type Preset = {
 	Diffuse: number,
 }
 
+-- Gate 01C, A/B (captures art/captures/gate-01c/ab) : ciel réduit (Diffuse 0.3 → 0.15)
+-- + ambiance chaude + fill chaud discret dans la voûte (Room01/Architecture/Fill,
+-- tag LIMI_Fill) → pierre beige ivoire, sans gris-violet. Pas une GI.
 local FILL = {
-	Brightness = 6, Exposure = 0.2, Diffuse = 0.3,
-	Ambient = Color3.fromRGB(118, 102, 88), Outdoor = Color3.fromRGB(128, 116, 104),
+	Brightness = 6, Exposure = 0.2, Diffuse = 0.15,
+	Ambient = Color3.fromRGB(126, 110, 90), Outdoor = Color3.fromRGB(128, 116, 104),
 	SunTint = Color3.fromRGB(255, 220, 180),
 }
 local function preset(clock: number, lat: number): Preset

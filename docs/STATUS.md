@@ -1,4 +1,12 @@
-# Statut — 2026-11-30
+# Statut — 2026-12-01
+**Direction actuelle** : démonstrateur de mécanique photo commercialisable ([PHOTO-SYSTEM-DEMO.md](PHOTO-SYSTEM-DEMO.md)), plus un jeu complet.
+
+Gate 01C (passe artistique, Lot A) livré en branche `feat/gate-01c-art-pass`, **en attente de revue**. Rapport : [reports/GATE-01C.md](reports/GATE-01C.md).
+- Fait : escalier à palier photographiable, baies rectangulaires sous arcs, rives interrompues (13 studs, testé), arc rapproché, deux grands cadres, matériaux ivoire, fill chaud A/B, meshes adoucis, place sauvegardée (v7).
+- Non commencé : Lot B (système photo), Lot C (packaging). Ne pas démarrer Gate 02 sans accord.
+- À noter : captures limitées à la taille du viewport Studio (pas de 1080p sans agrandir la vue).
+
+## Historique Gate 01B
 Gate 01B (fidélité visuelle) livré en branche `feat/gate-01b-visual-fidelity`, **en attente de revue**. Rapport : [reports/GATE-01B.md](reports/GATE-01B.md). Gate 01 : [reports/GATE-01.md](reports/GATE-01.md).
 
 **Validé par la direction** :

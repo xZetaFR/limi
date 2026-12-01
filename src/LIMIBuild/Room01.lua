@@ -43,13 +43,12 @@ local D = {
 	PitZ0 = 20,
 	PitZ1 = 36,
 	PitFloor = -12,
-	Ribs = { 12, 44.5 }, -- arcs doubleaux (centre Z)
+	Ribs = { 12, 38.5 }, -- arcs doubleaux (centre Z) ; le 2e rapproché : cadre le fond (Gate 01C)
 	RibT = 3,
 	RibOpening = 40,
-	Windows = { 5, 18, 28, 38 }, -- centres Z des grandes baies (gauche)
-	WinW = 7,
+	-- grandes baies rectangulaires sous arcs (gauche) : centre Z, largeur ; clé à Spring
+	Bays = { { z = 5, w = 8 }, { z = 19.5, w = 9 }, { z = 32, w = 9 } },
 	WinSill = 1.6,
-	WinSpring = 13,
 	Dado = 1.6, -- soubassement carrelé
 	AlcoveZ0 = 18,
 	AlcoveZ1 = 38,
@@ -62,10 +61,13 @@ local D = {
 	EntranceDoorW = 6,
 	EntranceDoorH = 10,
 	SpawnZ = 10,
-	-- Rebord latéral gauche (REF-01), rattaché à l'entrée seulement. Il s'arrête à
-	-- LedgeZ1 : 11 studs de vide jusqu'à la sortie (portée de saut ≈ 8,2) → pas de contournement.
+	SpawnX = -2.5,
+	SpawnLook = Vector3.new(5, 3.2, 40), -- regard légèrement en biais (lecture de la profondeur)
+	-- Rives latérales (REF-01), rattachées à l'entrée seulement. Elles s'arrêtent à
+	-- LedgeZ1 : 13 studs de vide jusqu'à la sortie. Portée de saut MESURÉE en Play
+	-- (Gate 01C) : 9,3 à ~11 studs avec élan → 11 studs était franchissable.
 	LedgeW = 12,
-	LedgeZ1 = 25,
+	LedgeZ1 = 23,
 }
 Room01.Dimensions = D
 
@@ -164,39 +166,50 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	-- escalier de service : sortie de fosse sans mort punitive (côté entrée, à gauche)
 	local rise, run = 0.75, 1.25
 	local steps = math.round(pitH / rise)
-	-- côté droit : le coin gauche porte le rebord latéral
-	local stairTopX = 1 + run * steps -- 21
-	put(Kit.Stair(3, rise, run, steps, "Concrete"), pit, "ServiceStair", 1, D.PitFloor, D.PitZ0 + 1.7, "+X")
-	put(Kit.Slab(HW - stairTopX, pitH, 3, "Concrete"), pit, "ServiceLanding", (HW + stairTopX) / 2, 0, D.PitZ0 + 1.7)
+	-- part du centre et débouche sur la rive latérale droite (Gate 01C)
+	local stairX0 = HW - D.LedgeW - run * steps -- -8 → arrivée à x 12, bord de la rive droite
+	put(Kit.Stair(3, rise, run, steps, "Concrete"), pit, "ServiceStair", stairX0, D.PitFloor, D.PitZ0 + 1.7, "+X")
 
-	-- rebord latéral gauche (REF-01) : dalles de pierre, rive en mosaïque, banc
+	-- rives latérales (REF-01), rattachées à l'entrée seulement, interrompues à LedgeZ1 :
+	-- 13 studs de vide jusqu'à la sortie (portée mesurée ≤ ~11) → infranchissables.
 	local lw, lz0, lz1 = D.LedgeW, D.PitZ0, D.LedgeZ1
-	local lx = -HW + lw / 2
 	local ld = lz1 - lz0
-	put(Kit.Wall(lw, pitH - 1.4, ld, "Concrete"), pit, "LedgeMass", lx, D.PitFloor, (lz0 + lz1) / 2)
-	put(Kit.Wall(lw, 1, ld, "StoneBed"), pit, "LedgeBed", lx, -1.4, (lz0 + lz1) / 2)
-	put(Kit.Floor({ w = lw - 1, d = ld - 1, tile = (lw - 1) / 2, jitter = 0.07 }), pit, "LedgeFloor", lx - 0.5, 0, lz0 + (ld - 1) / 2)
-	put(Kit.MeshNosing(ld), details, "LedgeTileSide", -HW + lw - 0.5, -0.45, (lz0 + lz1) / 2, "+X")
-	put(Kit.MeshNosing(lw - 1), details, "LedgeTileEnd", lx - 0.5, -0.45, lz1 - 0.5)
-	lining("LedgeSide", ld, -HW + lw + 0.1, (lz0 + lz1) / 2, "+X")
-	lining("LedgeEnd", lw, lx, lz1 + 0.1, "+Z")
+	for _, side in { -1, 1 } do
+		local tag = side < 0 and "Left" or "Right"
+		local lx = side * (HW - lw / 2)
+		local edgeX = side * (HW - lw) -- bord côté fosse
+		local inward = side < 0 and "+X" or "-X"
+		put(Kit.Wall(lw, pitH - 1.4, ld, "Concrete"), pit, "Ledge" .. tag .. "Mass", lx, D.PitFloor, (lz0 + lz1) / 2)
+		put(Kit.Wall(lw, 1, ld, "StoneBed"), pit, "Ledge" .. tag .. "Bed", lx, -1.4, (lz0 + lz1) / 2)
+		put(Kit.Floor({ w = lw - 1, d = ld - 1, tile = (lw - 1) / 2, jitter = 0.07 }), pit, "Ledge" .. tag .. "Floor", lx - side * 0.5, 0, lz0 + (ld - 1) / 2)
+		put(Kit.MeshNosing(ld), details, "Ledge" .. tag .. "TileSide", edgeX - side * 0.5, -0.45, (lz0 + lz1) / 2, "+X")
+		put(Kit.MeshNosing(lw - 1), details, "Ledge" .. tag .. "TileEnd", lx - side * 0.5, -0.45, lz1 - 0.5)
+		lining("Ledge" .. tag .. "Side", ld, edgeX + side * 0.1, (lz0 + lz1) / 2, inward)
+		lining("Ledge" .. tag .. "End", lw, lx, lz1 + 0.1, "+Z")
+	end
 
 	------------------------------------------------------------------ WALLS
-	-- Mur gauche : grandes baies cintrées à petits bois (claire-voie monumentale).
+	-- Mur gauche : grandes baies RECTANGULAIRES hautes sous grands arcs (Gate 01C).
+	-- Arc percé jusqu'à la naissance de voûte ; tympan plein en retrait au-dessus
+	-- d'une traverse de pierre ; menuiserie à petits bois dans le rectangle.
 	local LX = -HW - T / 2
 	local winOpenings = {}
-	for _, z in D.Windows do
+	for _, b in D.Bays do
 		table.insert(winOpenings, {
-			x = alongWall("+X", z, wallZc),
-			w = D.WinW,
+			x = alongWall("+X", b.z, wallZc),
+			w = b.w,
 			bottom = D.WinSill - D.Base,
-			spring = D.WinSpring - D.Base,
+			spring = D.Spring - b.w / 2 - D.Base,
 		})
 	end
 	put(Kit.ArchedWall({ length = wallLen, h = wallH, t = T, openings = winOpenings }), walls, "Left_Wall", LX, D.Base, wallZc, "+X")
-	local winH = D.WinSpring + D.WinW / 2 - D.WinSill
-	for i, z in D.Windows do
-		put(Kit.WindowGrid(D.WinW, winH, 5, 11), walls, "Left_Window" .. i, LX, D.WinSill, z, "+X")
+	for i, b in D.Bays do
+		local spring = D.Spring - b.w / 2
+		-- menuiserie au nu intérieur du mur : aucun appui de fenêtre praticable
+		-- (Gate 01C : les appuis profonds formaient un raccourci vers la sortie)
+		put(Kit.WindowGrid(b.w, spring - D.WinSill - 0.5, 5, 6), walls, "Left_Window" .. i, -HW - 0.2, D.WinSill, b.z, "+X")
+		put(Kit.Wall(b.w, 0.5, T - 0.4, "StoneWarm"), walls, "Left_Transom" .. i, LX, spring - 0.5, b.z, "+X")
+		put(Kit.Tympanum(b.w / 2, 1), walls, "Left_Tympanum" .. i, LX + 0.6, spring, b.z, "+X")
 	end
 
 	-- Mur droit : une seule grande baie cintrée profonde (alcôve de la passerelle).
@@ -265,10 +278,30 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	dado("Dado_FarL", HW - dd, -(dd + (HW - dd) / 2), D.Len - 0.1, "-Z")
 	dado("Dado_FarR", HW - dd, dd + (HW - dd) / 2, D.Len - 0.1, "-Z")
 
+	------------------------------------------------------------------ FILL (Gate 01C)
+	-- fill chaud discret, invisible, sans ombres : simule le rebond absent (pas de GI)
+	local fill = folder(arch, "Fill")
+	for i, z in { 8, 22, 36 } do
+		local p = Instance.new("Part")
+		p.Name = "FillLight" .. i
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Transparency = 1
+		p.Size = Vector3.new(1, 1, 1)
+		p.CFrame = O * CFrame.new(toWorld(0, 26, z))
+		local l = Instance.new("PointLight")
+		l.Color = Color3.fromRGB(255, 214, 170)
+		l.Brightness = 0.5
+		l.Range = 40
+		l.Shadows = false
+		l.Parent = p
+		CollectionService:AddTag(p, "LIMI_Fill")
+		p.Parent = fill
+	end
+
 	------------------------------------------------------------------ VAULT + ARCS DOUBLEAUX
 	put(Kit.Vault({ w = W + 2 * T, d = wallLen, r = D.VaultR, top = D.VaultTop }), vault, "BarrelVault", 0, D.Spring, wallZc)
 	for i, z in D.Ribs do
-		put(Kit.MeshRib(), vault, "Rib" .. i, 0, 0, z) -- mesh adouci (repli CSG si absent)
+		put(Kit.MeshRib(nil, true), vault, "Rib" .. i, 0, 0, z) -- mesh adouci bas (repli CSG si absent)
 	end
 
 	------------------------------------------------------------------ ALCOVE (passerelle)
@@ -291,11 +324,12 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	end
 
 	------------------------------------------------------------------ GALLERY
-	put(Kit.PhotoPrint(3.6, 4.5, MaterialLibrary.Prints.Arcade), gallery, "Print_Arcade", -8, 2.8, D.Len, "-Z")
-	put(Kit.PhotoPrint(3.6, 4.5, MaterialLibrary.Prints.Sphere), gallery, "Print_Sphere", 8, 2.8, D.Len, "-Z")
-	put(Kit.PhotoPrint(3.6, 4.5, MaterialLibrary.Prints.Stair), gallery, "Print_Stair", HW, 2.8, 5, "-X")
-	put(Kit.PlanterWithPlant(), gallery, "Planter", -D.HalfW + D.LedgeW - 2.6, 0, D.PitZ0 + 1.8)
-	put(Kit.Bench(4), gallery, "Bench", -HW + 1.4, 0, (D.PitZ0 + D.LedgeZ1) / 2 - 0.3, "+X")
+	-- deux GRANDS cadres de part et d'autre de la sortie (PHOTO-SYSTEM-DEMO) :
+	-- gauche = futur tableau-portail (environnement), droite = tirage ordinaire.
+	put(Kit.PhotoPrint(6, 7.5, MaterialLibrary.Prints.Arcade), gallery, "Frame_PortalCandidate", -10.5, 2.2, D.Len, "-Z")
+	put(Kit.PhotoPrint(6, 7.5, MaterialLibrary.Prints.Sphere), gallery, "Frame_Plain", 10.5, 2.2, D.Len, "-Z")
+	put(Kit.PlanterWithPlant(), gallery, "Planter", -D.HalfW + D.LedgeW - 2.4, 0, D.PitZ0 + 0.4)
+	put(Kit.Bench(4), gallery, "Bench", -HW + 4, 0, D.PitZ0 + 1.3)
 
 	------------------------------------------------------------------ EXTERIOR (cour, sans accès)
 	put(Kit.Slab(100, 1, 160, "StoneFloor"), exterior, "Ground", -HW - T - 50, -0.2, 24)
@@ -307,9 +341,14 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	put(Kit.Wall(3, 24, 90), exterior, "FacadeBack", -86, -0.2, 24)
 
 	------------------------------------------------------------------ FRAGMENTS
-	local catwalk = Kit.OpenCatwalk({ length = aw, width = D.CatwalkW, railSide = 1 })
-	put(catwalk, fragments, "Fragment_Catwalk", D.AlcoveBack - (D.CatwalkW / 2 + 0.15), D.DeckY, ac)
-	catwalk:SetAttribute("FragmentId", "R01_Catwalk")
+	-- escalier à palier (Gate 01C) : 4 marches, palier, 4 marches ; 20 × 5, palier à +3
+	local bridgeX = D.AlcoveBack - (D.CatwalkW / 2 + 0.15)
+	local catwalk = Kit.StepBridge({ length = aw, width = D.CatwalkW, steps = 4, rise = 0.75, run = 1.25 })
+	put(catwalk, fragments, "Fragment_Stair", bridgeX, D.DeckY, ac)
+	for i, z in { D.AlcoveZ0 + 0.6, D.AlcoveZ1 - 0.6 } do
+		put(Kit.Wall(D.CatwalkW, 1, 1.2, "StoneWarm"), alcove, "Corbel" .. i, bridgeX, D.DeckY - 0.75, z)
+	end
+	catwalk:SetAttribute("FragmentId", "R01_Stair")
 	catwalk:SetAttribute("FragmentRole", "Source")
 	catwalk:SetAttribute("SpanRequired", pitLen)
 	catwalk:SetAttribute("OverlapPerSide", (aw - pitLen) / 2)
@@ -324,7 +363,11 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	spawn.Transparency = 1
 	spawn.Neutral = true
 	spawn.Duration = 0
-	spawn.CFrame = O * CFrame.new(0, 0.1, D.SpawnZ) * CFrame.Angles(0, math.pi, 0) -- regard vers +Z
+	do -- orientation du regard initial (repère salle → monde)
+		local p = toWorld(D.SpawnX, 0.1, D.SpawnZ)
+		local l = toWorld(D.SpawnLook.X, 0.1, D.SpawnLook.Z)
+		spawn.CFrame = O * CFrame.lookAt(p, l)
+	end
 	spawn.Parent = gameplay
 	local exitT = Instance.new("Part")
 	exitT.Name = "ExitThreshold"
@@ -349,7 +392,9 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 		p.Parent = parentF
 	end
 	local V = Vector3.new
-	mark(markers, "Cam_REF01B", V(0, eye, D.SpawnZ), V(0, eye - 1.35, 40)) -- cadrage REF-01
+	mark(markers, "Cam_REF01B", V(0, eye, D.SpawnZ), V(0, eye - 1.35, 40)) -- cadrage REF-01 (Gate 01B)
+	mark(markers, "Cam_REF01C", V(D.SpawnX, eye, D.SpawnZ), D.SpawnLook) -- = regard du spawn, en biais (Gate 01C)
+	mark(markers, "Cam_Stair", V(-8, eye, 14), V(34, 7, 28))
 	mark(markers, "Cam_Catwalk2", V(-10, eye, 15), V(34, 6, 28))
 	mark(markers, "Cam_Materials", V(-15, eye, 9), V(-24.5, 0.8, 15))
 	mark(markers, "Cam_Exit2", V(0, eye, 39), V(0, 4.5, 52))

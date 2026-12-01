@@ -1,0 +1,21 @@
+{
+ "spawn": "eyeY=4.63 look=-0.23428191244602203, -0.258819043636322, 0.9370830655097961",
+ "path_entrance_to_exit": "Enum.PathStatus.Success",
+ "path_left_ledge_to_exit": "Enum.PathStatus.Success",
+ "path_right_ledge_to_exit": "Enum.PathStatus.Success",
+ "path_entrance_to_stair_source": "Enum.PathStatus.NoPath",
+ "jump_left_ledge_end_to_exit": "x=-17.9 y=-9.0 z=35.2",
+ "jump_right_ledge_end_to_exit": "x=17.7 y=3.0 z=46.9",
+ "jump_right_ledge_to_stair_source": "x=31.2 y=-9.0 z=19.4",
+ "pit_recovery_nav": "Success",
+ "pit_recovery_pos": "x=-2.5 y=3.0 z=14.4",
+ "alcove_recovery_nav": "Success",
+ "alcove_recovery_pos": "x=-3.4 y=3.0 z=14.2",
+ "pose_x-5_nav": "Success",
+ "pose_x-5_pos": "x=-5.0 y=3.0 z=39.7",
+ "pose_x0_nav": "Success",
+ "pose_x0_pos": "x=-2.2 y=3.0 z=41.7",
+ "pose_x5_nav": "Success",
+ "pose_x5_pos": "x=5.0 y=3.0 z=39.7",
+ "perf": "avgFps=59.8 worstMs=18.8 parts=324 mem=2107MB viewport=1197x628"
+}

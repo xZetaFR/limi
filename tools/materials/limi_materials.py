@@ -97,7 +97,7 @@ def plaster(n=1024):
     """Plâtre ivoire chaud, mat, grain fin et discret."""
     low = fft_noise(n, 2.2, 11)
     fine = fft_noise(n, 0.9, 12)
-    base = rgb((228, 216, 197))
+    base = rgb((236, 226, 208))  # v2 Gate 01C : ivoire plus lumineux
     col = base[None, None] * (0.965 + 0.05 * low[..., None] + 0.025 * fine[..., None])
     h = 0.6 * fine + 0.4 * fft_noise(n, 1.6, 13)
     save("Plaster_Color", col)
@@ -115,7 +115,7 @@ def stone(n=1024):
     pores = np.maximum(pores, np.roll(pores, 1, 1) * 0.6)
     vein = np.abs(np.sin((fft_noise(n, 2.0, 24) * 9.0 + np.linspace(0, 6, n)[None, :]) * np.pi))
     vein = (vein < 0.04).astype(float) * 0.5
-    base = rgb((222, 204, 180))
+    base = rgb((238, 228, 206))  # v2 Gate 01C : beige lumineux, moins rose
     tone = 0.94 + 0.08 * clouds + 0.04 * mid - 0.05 * vein - 0.18 * pores
     col = base[None, None] * tone[..., None]
     col[..., 0] *= 1.0 + 0.015 * (clouds - 0.5)  # légère dérive chaude

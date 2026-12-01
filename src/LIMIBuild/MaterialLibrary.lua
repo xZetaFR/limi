@@ -21,14 +21,14 @@ local DEFS: { [string]: Def } = {
 	LIMI_Plaster = {
 		Base = Enum.Material.Plaster,
 		StudsPerTile = 12,
-		Color = "rbxassetid://130324793862897",
+		Color = "rbxassetid://84661315242902",
 		Normal = "rbxassetid://91656252463919",
 		Roughness = "rbxassetid://73590983944875",
 	},
 	LIMI_Stone = {
 		Base = Enum.Material.Limestone,
 		StudsPerTile = 8,
-		Color = "rbxassetid://135854377981767",
+		Color = "rbxassetid://137567337223284",
 		Normal = "rbxassetid://136642843949554",
 		Roughness = "rbxassetid://82764419049380",
 	},

@@ -1,8 +1,8 @@
 {
- "materials/textures/Plaster_Color.png": "rbxassetid://130324793862897",
+ "materials/textures/Plaster_Color.png": "rbxassetid://84661315242902",
  "materials/textures/Plaster_Normal.png": "rbxassetid://91656252463919",
  "materials/textures/Plaster_Roughness.png": "rbxassetid://73590983944875",
- "materials/textures/Stone_Color.png": "rbxassetid://135854377981767",
+ "materials/textures/Stone_Color.png": "rbxassetid://137567337223284",
  "materials/textures/Stone_Normal.png": "rbxassetid://136642843949554",
  "materials/textures/Stone_Roughness.png": "rbxassetid://82764419049380",
  "materials/textures/TileWater_Color.png": "rbxassetid://92316728640675",
@@ -33,5 +33,11 @@
  "meshes/LIMI_Plant.glb": {
   "assetId": "110136517322540",
   "moderation": "Approved"
+ },
+ "meshes/LIMI_RibLow.glb": {
+  "assetId": "104414592558822",
+  "moderation": "Approved",
+  "operationId": "ed76fb39-9872-429b-b570-491d02a33039",
+  "done": true
  }
 }
