@@ -62,6 +62,8 @@ MaterialLibrary.Prints = {
 	Arcade = "rbxassetid://129230938248180",
 	Sphere = "rbxassetid://120399372841868",
 	Stair = "rbxassetid://117436472752104",
+	-- Gate 02 : vue réelle de la destination Courtyard01 depuis son point d'arrivée (4:5)
+	Courtyard = "rbxassetid://128052326933527",
 }
 
 -- Crée / met à jour les MaterialVariant (idempotent).

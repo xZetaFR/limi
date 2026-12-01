@@ -41,6 +41,12 @@ function Build.Run(preset: string?): string
 		old:Destroy()
 	end
 	local room = Room01.Build(env, CFrame.identity)
+	-- Gate 02 : destination de démonstration du cliché-portail (hors de vue de la galerie)
+	local oldC = env:FindFirstChild("Courtyard01")
+	if oldC then
+		oldC:Destroy()
+	end
+	require(script.Parent.Courtyard01).Build(env, CFrame.new(0, 0, 600))
 	LightingPreset.Apply(preset)
 
 	-- Cadre FPS minimal pour juger l'échelle en Play (aucun gameplay ajouté).

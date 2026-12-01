@@ -99,6 +99,38 @@ def sync(st):
         lines.append(f'do local m = f:FindFirstChild("{name}") if m then m:Destroy() end '
                      f'm = Instance.new("ModuleScript"); m.Name = "{name}"; '
                      f'm.Source = {lua_str(path.read_text(encoding="utf-8"))}; m.Parent = f end')
+    # PhotoSystem (produit) : arborescence -> ReplicatedStorage.PhotoSystem (ModuleScripts),
+    # les dossiers existants (ex. Assets) sont conservés
+    def tree(src_dir, root_expr):
+        out = []
+        for path in sorted(src_dir.rglob("*.lua")):
+            rel = path.relative_to(src_dir)
+            parts = list(rel.parts[:-1])
+            name = rel.stem
+            out.append(f'do local p = {root_expr} ' + " ".join(
+                f'local c = p:FindFirstChild("{d}") if not c then c = Instance.new("Folder") c.Name = "{d}" c.Parent = p end p = c'
+                for d in parts) +
+                f' local m = p:FindFirstChild("{name}") if m then m:Destroy() end '
+                f'm = Instance.new("ModuleScript"); m.Name = "{name}"; '
+                f'm.Source = {lua_str(path.read_text(encoding="utf-8"))}; m.Parent = p end')
+        return out
+    lines.append('local RS = game:GetService("ReplicatedStorage")')
+    lines.append('local psr = RS:FindFirstChild("PhotoSystem") or Instance.new("Folder") psr.Name = "PhotoSystem" psr.Parent = RS')
+    lines += tree(ROOT / "src" / "PhotoSystem", "psr")
+    # démo : modules -> ReplicatedStorage.PhotoDemo ; *.server.lua -> ServerScriptService ; *.client.lua -> StarterPlayerScripts
+    lines.append('local pdr = RS:FindFirstChild("PhotoDemo") or Instance.new("Folder") pdr.Name = "PhotoDemo" pdr.Parent = RS')
+    for path in sorted((ROOT / "src" / "PhotoDemo").glob("*.lua")):
+        if path.name.endswith(".server.lua") or path.name.endswith(".client.lua"):
+            continue
+        lines += [f'do local m = pdr:FindFirstChild("{path.stem}") if m then m:Destroy() end m = Instance.new("ModuleScript") m.Name = "{path.stem}" m.Source = {lua_str(path.read_text(encoding="utf-8"))} m.Parent = pdr end']
+    for path in sorted((ROOT / "src" / "PhotoDemo").glob("*.server.lua")):
+        n = path.name.replace(".server.lua", "")
+        lines.append(f'do local sss = game:GetService("ServerScriptService") local s = sss:FindFirstChild("{n}") if s then s:Destroy() end '
+                     f's = Instance.new("Script") s.Name = "{n}" s.Source = {lua_str(path.read_text(encoding="utf-8"))} s.Parent = sss end')
+    for path in sorted((ROOT / "src" / "PhotoDemo").glob("*.client.lua")):
+        n = path.name.replace(".client.lua", "")
+        lines.append(f'do local sps2 = game:GetService("StarterPlayer").StarterPlayerScripts local s = sps2:FindFirstChild("{n}") if s then s:Destroy() end '
+                     f's = Instance.new("LocalScript") s.Name = "{n}" s.Source = {lua_str(path.read_text(encoding="utf-8"))} s.Parent = sps2 end')
     # scripts client (src/LIMIClient/*.client.lua -> StarterPlayerScripts, LocalScript)
     lines.append('local sps = game:GetService("StarterPlayer").StarterPlayerScripts')
     for path in sorted((ROOT / "src" / "LIMIClient").glob("*.client.lua")):

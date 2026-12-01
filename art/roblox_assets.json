@@ -39,5 +39,16 @@
   "moderation": "Approved",
   "operationId": "ed76fb39-9872-429b-b570-491d02a33039",
   "done": true
- }
+ },
+ "meshes/LIMI_InstantCamera.glb": {
+  "assetId": "132416029842021",
+  "moderation": "Approved",
+  "operationId": "29790e04-ff01-4765-a5da-e93809ac946e"
+ },
+ "meshes/LIMI_Arms.glb": {
+  "assetId": "130427927656549",
+  "moderation": "Approved",
+  "operationId": "752fc596-483d-4d27-b11d-df3ccb4d4dd8"
+ },
+ "prints/PRINT-04_courtyard.png": "rbxassetid://128052326933527"
 }

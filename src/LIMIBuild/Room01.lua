@@ -326,7 +326,12 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	------------------------------------------------------------------ GALLERY
 	-- deux GRANDS cadres de part et d'autre de la sortie (PHOTO-SYSTEM-DEMO) :
 	-- gauche = futur tableau-portail (environnement), droite = tirage ordinaire.
-	put(Kit.PhotoPrint(6, 7.5, MaterialLibrary.Prints.Arcade), gallery, "Frame_PortalCandidate", -10.5, 2.2, D.Len, "-Z")
+	local portalFrame = put(Kit.PhotoPrint(6, 7.5, MaterialLibrary.Prints.Courtyard or MaterialLibrary.Prints.Arcade), gallery, "Frame_PortalCandidate", -10.5, 2.2, D.Len, "-Z")
+	-- Gate 02 : cible portail du PhotoSystem (l'image du tableau = vue réelle de la destination)
+	local portalImage = portalFrame:FindFirstChild("Image") :: BasePart
+	CollectionService:AddTag(portalImage, "PhotoPortalTarget")
+	portalImage:SetAttribute("DestinationId", "Courtyard01")
+	portalImage.CanQuery = true -- l'occultation se mesure par raycast sur l'image
 	put(Kit.PhotoPrint(6, 7.5, MaterialLibrary.Prints.Sphere), gallery, "Frame_Plain", 10.5, 2.2, D.Len, "-Z")
 	put(Kit.PlanterWithPlant(), gallery, "Planter", -D.HalfW + D.LedgeW - 2.4, 0, D.PitZ0 + 0.4)
 	put(Kit.Bench(4), gallery, "Bench", -HW + 4, 0, D.PitZ0 + 1.3)

@@ -1,4 +1,15 @@
-# Statut — 2026-12-01
+# Statut — 2026-12-02
+**Direction actuelle** : produit = système photographique instantané commercialisable ([PHOTO-SYSTEM-DEMO.md](PHOTO-SYSTEM-DEMO.md), [GATE-02-BRIEF.md](GATE-02-BRIEF.md)) ; la galerie sert de démonstration. Plus de jeu complet.
+
+**Gate 02** livré en branche `feat/gate-02-photo-system`, **en attente de revue**. Rapport : [reports/GATE-02.md](reports/GATE-02.md). Vidéo réelle : `art/captures/gate-02/demo_parcours.mp4`.
+- Fait : CaptureService prouvé (affichage écran, objet tenu, objet posé) ; appareil Blender original et viewmodel ; machine d'états complète ; classification par contenu visible (client et serveur) ; fragment escalier posé et traversé ; photo ordinaire solide ; tableau-portail traversé vers la cour `Courtyard01` ; reset, 10 cycles sans fuite ; 59,8 FPS (fenêtre au premier plan).
+- En attente : sons originaux générés mais non téléversés (dossier `art/audio` à autoriser dans les permissions MCP).
+- Points faibles : bras du viewmodel, portail non optique (image capturée + déplacement), captures locales.
+- Non commencé : Gate 03 (packaging, import en place vierge, multijoueur). Ne pas démarrer sans accord.
+
+## Historique
+Gate 01C (`feat/gate-01c-art-pass`) accepté comme fondation provisoire ([reports/GATE-01C.md](reports/GATE-01C.md)).
+
 **Direction actuelle** : démonstrateur de mécanique photo commercialisable ([PHOTO-SYSTEM-DEMO.md](PHOTO-SYSTEM-DEMO.md)), plus un jeu complet.
 
 Gate 01C (passe artistique, Lot A) livré en branche `feat/gate-01c-art-pass`, **en attente de revue**. Rapport : [reports/GATE-01C.md](reports/GATE-01C.md).

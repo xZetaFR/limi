@@ -307,6 +307,7 @@ function Kit.Catwalk(s: CatwalkSpec): Model
 		r.Parent = m
 	end
 	m.PrimaryPart = m:FindFirstChild("Deck") :: BasePart
+	m.PrimaryPart.PivotOffset = m.PrimaryPart.CFrame:Inverse() * CFrame.identity -- pivot = dessus du tablier
 	return m
 end
 
@@ -510,6 +511,7 @@ function Kit.OpenCatwalk(s: OpenCatwalkSpec): Model
 		decor(arm)
 	end
 	m.PrimaryPart = m:FindFirstChild("Deck") :: BasePart
+	m.PrimaryPart.PivotOffset = m.PrimaryPart.CFrame:Inverse() * CFrame.identity -- pivot = dessus du tablier
 	return m
 end
 
@@ -626,7 +628,10 @@ function Kit.StepBridge(s: StepBridgeSpec): Model
 		for i = 1, s.steps do
 			local zc = side * (L / 2 - s.run * (i - 0.5))
 			local y = s.rise * i
-			newPart(m, string.format("Step%s%d", side < 0 and "A" or "B", i), V3(w - 0.3, slab, s.run), CF(0, y - slab / 2, zc), "StoneWarm")
+			-- marche pleine sur toute la contremarche (pas de vide sous le nez : le
+			-- personnage ne bute plus) ; dessous en gradins
+			local h = if i == 1 then s.rise - 0.05 else s.rise -- 1re marche : 0,05 au-dessus du plan d'appui
+			newPart(m, string.format("Step%s%d", side < 0 and "A" or "B", i), V3(w - 0.3, h, s.run), CF(0, y - h / 2, zc), "StoneWarm")
 		end
 	end
 	local landing = newPart(m, "Landing", V3(w - 0.3, slab, L - 2 * flight), CF(0, top - slab / 2, 0), "StoneWarm")
@@ -648,13 +653,19 @@ function Kit.StepBridge(s: StepBridgeSpec): Model
 					newPart(m, name, V3(size, size, (b - a).Magnitude + 0.1), CFrame.lookAt((a + b) / 2, b), "MetalBrushed")
 				end
 				bar(string.format("Rail%d_%d", sx, k), prev, head, 0.16)
-				local sa, sb = prevBase - V3(0, slab + 0.2, 0), base - V3(0, slab + 0.2, 0)
+				-- lisse intermédiaire : empêche de passer sous la main courante
+				local midA, midB = prev - V3(0, rh * 0.55, 0), head - V3(0, rh * 0.55, 0)
+				bar(string.format("Mid%d_%d", sx, k), midA, midB, 0.1)
+				local sa, sb = prevBase - V3(0, slab + 0.05, 0), base - V3(0, slab + 0.05, 0) -- jamais sous le plan d'appui
 				bar(string.format("Stringer%d_%d", sx, k), sa, sb, 0.35)
 			end
 			prev, prevBase = head, base
 		end
 	end
 	m.PrimaryPart = landing
+	-- avec un PrimaryPart, le pivot du Model = PrimaryPart.CFrame * PivotOffset :
+	-- on le ramène au niveau des extrémités (Y 0 local), comme documenté.
+	landing.PivotOffset = CF(0, -(top - slab / 2), 0)
 	m:SetAttribute("Top", top)
 	return m
 end
