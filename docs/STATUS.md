@@ -17,10 +17,9 @@ Gate 01B (fidélité visuelle) livré en branche `feat/gate-01b-visual-fidelity`
 - 5 MaterialVariant originaux (sources Blender dans `art/materials`) ;
 - 3 tirages originaux (`art/prints`) ;
 - captures Edit et Play dans `art/captures/gate-01b` ;
-- déplacements et sauts validés en Play par l'utilisateur ; 3 poses de passerelle franchissables ; 60 FPS.
+- déplacements et sauts validés en Play par l'utilisateur ; 3 poses de passerelle franchissables ; remontée depuis la fosse et l'alcôve vérifiée ; 60 FPS.
 
 **À vérifier / blocages** :
-- remontée de fosse non retestée automatiquement depuis la v2 ;
 - arêtes non adoucies ;
 - capture géométrique et découpe à confirmer (Gate 02).
 

@@ -98,7 +98,7 @@ Le générateur reste déterministe et idempotent, et le kit est conservé. Modu
 | Déplacement et sauts au clavier | **validé à la main par l'utilisateur** (« déplacements, saut… ça fonctionne ») |
 | 3 poses de la passerelle (clone à X −5 / 0 / +5, Y 0) puis navigation vers la plateforme de sortie | 3/3 atteintes (`playtest.json`) |
 | Route vers le couloir de sortie | échec avec la porte de 5 (pathfinding) ; route trouvée après passage de la porte à 6 |
-| Remontée de fosse / d'alcôve | pas validée automatiquement : la cible de navigation tombait sur le banc ; escalier de service inchangé depuis Gate 01 (validé alors) |
+| Remontée de fosse / d'alcôve (2026-12-01) | **OK** : depuis le fond de la fosse et depuis le fond de l'alcôve (sous la passerelle), le personnage remonte par l'escalier de service jusqu'à la plateforme d'entrée (Y 3). Depuis l'alcôve, la navigation a dû être relancée deux fois (trajet long, limite de l'outil) ; la route est continue |
 | Performances | 59,9 FPS en moyenne (plafond vsync), pire image 19 ms ; 309 parts, 6 unions, 665 instances dans le Workspace ; mémoire Studio totale 2 068 Mo |
 
 Conditions des mesures : Play solo dans Studio, cette machine Windows 11, viewport 1391×628, qualité 21, LightingStyle Realistic, mesure client sur 6 s au point d'apparition.
