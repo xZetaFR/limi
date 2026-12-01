@@ -34,6 +34,7 @@ function Build.Run(preset: string?): string
 	end
 
 	MaterialLibrary.Ensure() -- MaterialVariant partagés (avant toute pièce)
+	require(script.Parent.MeshLibrary).Ensure() -- gabarits de meshes (ServerStorage/LIMIAssets)
 	local env = folder(Workspace, "Environment")
 	local old = env:FindFirstChild("Room01")
 	if old then

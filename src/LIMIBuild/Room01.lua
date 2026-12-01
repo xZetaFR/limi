@@ -137,8 +137,8 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	put(Kit.Wall(W, 1.0, 1, "StoneBed"), shell, "RimBedEntrance", 0, -1.4, D.PitZ0 - 0.5)
 	put(Kit.Wall(W, 1.0, 1, "StoneBed"), shell, "RimBedExit", 0, -1.4, D.PitZ1 + 0.5)
 	-- bande de mosaïque vert d'eau sur les deux rives (REF-01)
-	put(Kit.Wall(W, 0.4, 1, "TileWater"), details, "RimTileEntrance", 0, -0.4, D.PitZ0 - 0.5)
-	put(Kit.Wall(W, 0.4, 1, "TileWater"), details, "RimTileExit", 0, -0.4, D.PitZ1 + 0.5)
+	put(Kit.MeshNosing(W), details, "RimTileEntrance", 0, -0.45, D.PitZ0 - 0.5)
+	put(Kit.MeshNosing(W), details, "RimTileExit", 0, -0.45, D.PitZ1 + 0.5)
 
 	------------------------------------------------------------------ PIT (minérale)
 	local pitLen = D.PitZ1 - D.PitZ0
@@ -176,8 +176,8 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	put(Kit.Wall(lw, pitH - 1.4, ld, "Concrete"), pit, "LedgeMass", lx, D.PitFloor, (lz0 + lz1) / 2)
 	put(Kit.Wall(lw, 1, ld, "StoneBed"), pit, "LedgeBed", lx, -1.4, (lz0 + lz1) / 2)
 	put(Kit.Floor({ w = lw - 1, d = ld - 1, tile = (lw - 1) / 2, jitter = 0.07 }), pit, "LedgeFloor", lx - 0.5, 0, lz0 + (ld - 1) / 2)
-	put(Kit.Wall(1, 0.4, ld, "TileWater"), details, "LedgeTileSide", -HW + lw - 0.5, -0.4, (lz0 + lz1) / 2)
-	put(Kit.Wall(lw - 1, 0.4, 1, "TileWater"), details, "LedgeTileEnd", lx - 0.5, -0.4, lz1 - 0.5)
+	put(Kit.MeshNosing(ld), details, "LedgeTileSide", -HW + lw - 0.5, -0.45, (lz0 + lz1) / 2, "+X")
+	put(Kit.MeshNosing(lw - 1), details, "LedgeTileEnd", lx - 0.5, -0.45, lz1 - 0.5)
 	lining("LedgeSide", ld, -HW + lw + 0.1, (lz0 + lz1) / 2, "+X")
 	lining("LedgeEnd", lw, lx, lz1 + 0.1, "+Z")
 
@@ -268,10 +268,7 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	------------------------------------------------------------------ VAULT + ARCS DOUBLEAUX
 	put(Kit.Vault({ w = W + 2 * T, d = wallLen, r = D.VaultR, top = D.VaultTop }), vault, "BarrelVault", 0, D.Spring, wallZc)
 	for i, z in D.Ribs do
-		put(
-			Kit.Arch({ w = W, h = D.Spring + D.VaultTop - 1, t = D.RibT, ow = D.RibOpening, spring = D.Spring }),
-			vault, "Rib" .. i, 0, 0, z
-		)
+		put(Kit.MeshRib(), vault, "Rib" .. i, 0, 0, z) -- mesh adouci (repli CSG si absent)
 	end
 
 	------------------------------------------------------------------ ALCOVE (passerelle)
@@ -297,6 +294,7 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	put(Kit.PhotoPrint(3.6, 4.5, MaterialLibrary.Prints.Arcade), gallery, "Print_Arcade", -8, 2.8, D.Len, "-Z")
 	put(Kit.PhotoPrint(3.6, 4.5, MaterialLibrary.Prints.Sphere), gallery, "Print_Sphere", 8, 2.8, D.Len, "-Z")
 	put(Kit.PhotoPrint(3.6, 4.5, MaterialLibrary.Prints.Stair), gallery, "Print_Stair", HW, 2.8, 5, "-X")
+	put(Kit.PlanterWithPlant(), gallery, "Planter", -D.HalfW + D.LedgeW - 2.6, 0, D.PitZ0 + 1.8)
 	put(Kit.Bench(4), gallery, "Bench", -HW + 1.4, 0, (D.PitZ0 + D.LedgeZ1) / 2 - 0.3, "+X")
 
 	------------------------------------------------------------------ EXTERIOR (cour, sans accès)

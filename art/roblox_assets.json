@@ -17,5 +17,21 @@
  "materials/textures/MetalBrushed_Metalness.png": "rbxassetid://114438866512627",
  "prints/PRINT-01_arcade.png": "rbxassetid://129230938248180",
  "prints/PRINT-03_escalier.png": "rbxassetid://117436472752104",
- "prints/PRINT-02_sphere.png": "rbxassetid://120399372841868"
+ "prints/PRINT-02_sphere.png": "rbxassetid://120399372841868",
+ "meshes/LIMI_Rib.glb": {
+  "assetId": null,
+  "moderation": null
+ },
+ "meshes/LIMI_Nosing.glb": {
+  "assetId": "131759145970833",
+  "moderation": "Approved"
+ },
+ "meshes/LIMI_Planter.glb": {
+  "assetId": "79850090672261",
+  "moderation": "Approved"
+ },
+ "meshes/LIMI_Plant.glb": {
+  "assetId": "110136517322540",
+  "moderation": "Approved"
+ }
 }

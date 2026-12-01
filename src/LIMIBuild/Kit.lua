@@ -19,6 +19,7 @@
 --  * Attribut "KitModule" sur la racine de chaque module.
 
 local Palette = require(script.Parent.Palette)
+local MeshLibrary = require(script.Parent.MeshLibrary)
 
 local Kit = {}
 
@@ -510,6 +511,75 @@ function Kit.OpenCatwalk(s: OpenCatwalkSpec): Model
 	end
 	m.PrimaryPart = m:FindFirstChild("Deck") :: BasePart
 	return m
+end
+
+---------------------------------------------------------------------------
+-- 22. Meshes adoucis (Blender). Repli sur primitives/CSG si gabarit absent.
+
+local function meshBase(name: string, size: Vector3, finish: string): MeshPart?
+	local m = MeshLibrary.Get(name)
+	if not m then
+		return nil
+	end
+	m.Size = size
+	m.CFrame = CF(0, size.Y / 2, 0)
+	m.PivotOffset = CF(0, -size.Y / 2, 0)
+	m.Anchored = true
+	m.CanTouch = false
+	Palette.apply(m, finish)
+	m:SetAttribute("KitModule", name)
+	return m
+end
+
+-- Arc doubleau à arêtes adoucies (48 × 41 × 3, ouverture 40, naissance 17).
+-- Mêmes cotes et même pivot que Kit.Arch : remplaçable à l'identique.
+function Kit.MeshRib(finish: string?): PVInstance
+	local m = meshBase("LIMI_Rib", V3(48, 41, 3), finish or "Plaster")
+	if m then
+		pcall(function()
+			(m :: MeshPart).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+		end)
+		return m
+	end
+	return Kit.Arch({ w = 48, h = 41, t = 3, ow = 40, spring = 17, finish = finish })
+end
+
+-- Nez de rive arrondi, le long de X local ; profil 0,45 × depth ; pivot centre bas.
+function Kit.MeshNosing(length: number, depth: number?, finish: string?): BasePart
+	local size = V3(length, 0.45, depth or 1)
+	local m = meshBase("LIMI_Nosing", size, finish or "TileWater")
+	if m then
+		return m
+	end
+	return basePart("Nosing", "Nosing", size, finish or "TileWater")
+end
+
+-- Bac minéral + plante retombante (décor). Pivot = centre bas du bac.
+function Kit.PlanterWithPlant(): Model
+	local root = rootModel("Planter", "Planter")
+	local pot = meshBase("LIMI_Planter", V3(2.8, 2.55, 2.8), "StoneWarm")
+	if not pot then
+		local p = basePart("Pot", "Planter", V3(2.8, 2.55, 2.8), "StoneWarm")
+		p.Shape = Enum.PartType.Cylinder
+		pot = nil
+		p.Parent = root
+	else
+		pot.Name = "Pot"
+		pot.Parent = root
+	end
+	local leaves = meshBase("LIMI_Plant", V3(4.47, 2.97, 4.35), "PaperIvory")
+	if leaves then
+		leaves.Name = "Plant"
+		leaves.Material = Enum.Material.SmoothPlastic
+		leaves.Color = Color3.fromRGB(86, 116, 70)
+		leaves:PivotTo(CF(0, 0.15, 0))
+		pcall(function()
+			(leaves :: MeshPart).DoubleSided = true
+		end)
+		decor(leaves)
+		leaves.Parent = root
+	end
+	return root
 end
 
 return Kit
