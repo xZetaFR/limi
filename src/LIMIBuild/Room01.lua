@@ -13,8 +13,8 @@
 --   reçoivent leurs positions via alongWall().
 --
 -- Écarts assumés vs REF-01 (gameplay) :
---   * pas de rives latérales le long de la fosse (contournement de l'énigme) :
---     la fosse occupe toute la largeur, sous les fenêtres et jusqu'à l'alcôve ;
+--   * rive latérale gauche courte (Z 20–25, banc) au lieu d'une rive continue :
+--     une rive continue permettrait de contourner l'énigme ;
 --   * pas de garde-corps de rive (fosse récupérable par l'escalier de service).
 --
 -- Hiérarchie produite :
@@ -62,6 +62,10 @@ local D = {
 	EntranceDoorW = 6,
 	EntranceDoorH = 10,
 	SpawnZ = 10,
+	-- Rebord latéral gauche (REF-01), rattaché à l'entrée seulement. Il s'arrête à
+	-- LedgeZ1 : 11 studs de vide jusqu'à la sortie (portée de saut ≈ 8,2) → pas de contournement.
+	LedgeW = 12,
+	LedgeZ1 = 25,
 }
 Room01.Dimensions = D
 
@@ -156,13 +160,26 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	-- tuyauterie technique (décor, sans collision)
 	put(Kit.Pipe(pitH - band - 0.3, 0.32), pit, "PipeExitA", -2.4, D.PitFloor, D.PitZ1 - 0.75)
 	put(Kit.Pipe(pitH - band - 0.3, 0.32), pit, "PipeExitB", -1.2, D.PitFloor, D.PitZ1 - 0.75)
-	put(Kit.Pipe(pitH - band - 0.3, 0.32), pit, "PipeEntrance", 11, D.PitFloor, D.PitZ0 + 0.75)
+	put(Kit.Pipe(pitH - band - 0.3, 0.32), pit, "PipeEntrance", -10, D.PitFloor, D.PitZ0 + 0.75)
 	-- escalier de service : sortie de fosse sans mort punitive (côté entrée, à gauche)
 	local rise, run = 0.75, 1.25
 	local steps = math.round(pitH / rise)
-	local stairTopX = -1 - run * steps -- -21
-	put(Kit.Stair(3, rise, run, steps, "Concrete"), pit, "ServiceStair", -1, D.PitFloor, D.PitZ0 + 1.7, "-X")
-	put(Kit.Slab(HW + stairTopX, pitH, 3, "Concrete"), pit, "ServiceLanding", (-HW + stairTopX) / 2, 0, D.PitZ0 + 1.7)
+	-- côté droit : le coin gauche porte le rebord latéral
+	local stairTopX = 1 + run * steps -- 21
+	put(Kit.Stair(3, rise, run, steps, "Concrete"), pit, "ServiceStair", 1, D.PitFloor, D.PitZ0 + 1.7, "+X")
+	put(Kit.Slab(HW - stairTopX, pitH, 3, "Concrete"), pit, "ServiceLanding", (HW + stairTopX) / 2, 0, D.PitZ0 + 1.7)
+
+	-- rebord latéral gauche (REF-01) : dalles de pierre, rive en mosaïque, banc
+	local lw, lz0, lz1 = D.LedgeW, D.PitZ0, D.LedgeZ1
+	local lx = -HW + lw / 2
+	local ld = lz1 - lz0
+	put(Kit.Wall(lw, pitH - 1.4, ld, "Concrete"), pit, "LedgeMass", lx, D.PitFloor, (lz0 + lz1) / 2)
+	put(Kit.Wall(lw, 1, ld, "StoneBed"), pit, "LedgeBed", lx, -1.4, (lz0 + lz1) / 2)
+	put(Kit.Floor({ w = lw - 1, d = ld - 1, tile = (lw - 1) / 2, jitter = 0.07 }), pit, "LedgeFloor", lx - 0.5, 0, lz0 + (ld - 1) / 2)
+	put(Kit.Wall(1, 0.4, ld, "TileWater"), details, "LedgeTileSide", -HW + lw - 0.5, -0.4, (lz0 + lz1) / 2)
+	put(Kit.Wall(lw - 1, 0.4, 1, "TileWater"), details, "LedgeTileEnd", lx - 0.5, -0.4, lz1 - 0.5)
+	lining("LedgeSide", ld, -HW + lw + 0.1, (lz0 + lz1) / 2, "+X")
+	lining("LedgeEnd", lw, lx, lz1 + 0.1, "+Z")
 
 	------------------------------------------------------------------ WALLS
 	-- Mur gauche : grandes baies cintrées à petits bois (claire-voie monumentale).
@@ -280,7 +297,7 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	put(Kit.PhotoPrint(3.6, 4.5, MaterialLibrary.Prints.Arcade), gallery, "Print_Arcade", -8, 2.8, D.Len, "-Z")
 	put(Kit.PhotoPrint(3.6, 4.5, MaterialLibrary.Prints.Sphere), gallery, "Print_Sphere", 8, 2.8, D.Len, "-Z")
 	put(Kit.PhotoPrint(3.6, 4.5, MaterialLibrary.Prints.Stair), gallery, "Print_Stair", HW, 2.8, 5, "-X")
-	put(Kit.Bench(5), gallery, "Bench", -HW + 1.4, 0, 16.2, "+X")
+	put(Kit.Bench(4), gallery, "Bench", -HW + 1.4, 0, (D.PitZ0 + D.LedgeZ1) / 2 - 0.3, "+X")
 
 	------------------------------------------------------------------ EXTERIOR (cour, sans accès)
 	put(Kit.Slab(100, 1, 160, "StoneFloor"), exterior, "Ground", -HW - T - 50, -0.2, 24)
