@@ -51,11 +51,9 @@ function Placement.new(cfg: any, info: Info, ignore: { Instance })
 		local bcf, bsize = ghost:GetBoundingBox()
 		self.localBox = { cf = bcf, size = bsize }
 	else
-		local scale, hole = Shared.cardLayout(cfg, info.kind, info.rect)
-		self.dims = Shared.cardDims(cfg, scale)
-		self.hole = hole
+		self.dims = Shared.dims(cfg, info.kind, info.rect)
 		ghost = Instance.new("Model")
-		for _, pc in Shared.cardPieces(cfg, info.kind, self.dims, hole) do
+		for _, pc in Shared.cardPieces(cfg, info.kind, self.dims, info.rect) do
 			local p = Instance.new("Part")
 			p.Name = pc.name
 			p.Size = pc.size
@@ -64,7 +62,7 @@ function Placement.new(cfg: any, info: Info, ignore: { Instance })
 			p.Transparency = if pc.name == "Opening" then 1 else 0
 			p:SetAttribute("Offset", pc.offset)
 			p.Parent = ghost
-			if #pc.crop == 4 and info.capture then
+			if pc.crop and info.capture then
 				PrintVisual.onPart(p, Enum.NormalId.Back, info.capture, pc.crop, 30)
 			end
 		end
@@ -135,6 +133,14 @@ function Placement:update()
 	local pose: CFrame? = nil
 	if self.info.kind == "Fragment" then
 		local yaw = flatYaw(cam.CFrame) + self.relYaw + self.rot
+		-- alignement assisté optionnel : aimanté aux axes du monde s'il en est proche
+		local assist = math.rad(self.cfg.Place.AlignAssist or 0)
+		if assist > 0 then
+			local q = math.round(yaw / (math.pi / 2)) * (math.pi / 2)
+			if math.abs(yaw - q) <= assist then
+				yaw = q
+			end
+		end
 		local flat = CFrame.new(cam.CFrame.Position) * CFrame.Angles(0, flatYaw(cam.CFrame), 0)
 		local center = (flat * CFrame.new(self.lateral, 0, -self.distance)).Position
 		local rotCF = CFrame.Angles(0, yaw, 0)
@@ -201,8 +207,7 @@ function Placement:update()
 		if ground then
 			local look = cam.CFrame.LookVector
 			local facing = (CFrame.Angles(0, self.rot, 0)):VectorToWorldSpace(Vector3.new(look.X, 0, look.Z))
-			local anchorV = if self.hole then self.hole[4] else 1
-			local cf = Shared.cardCFrame(ground, facing, self.dims, anchorV)
+			local cf = Shared.cardCFrame(ground, facing, self.dims)
 			for _, p in self.ghost:GetChildren() do
 				if p:IsA("BasePart") then
 					p.CFrame = cf * (p:GetAttribute("Offset") :: CFrame)

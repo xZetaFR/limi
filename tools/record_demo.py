@@ -3,7 +3,7 @@ video_capture plafonne à ~30 s : 3 segments enregistrés puis concaténés (ffm
 Les actions passent par le vrai code (API locale de la démo) ; déplacements au
 clavier (W). Les placements du joueur entre segments sont des téléportations de
 mise en scène (hors cadre de la mécanique).
-    python tools/record_demo.py  → art/captures/gate-02/demo_parcours.mp4
+    python tools/record_demo.py  → art/captures/gate-02b/demo_parcours.mp4
 """
 import json
 import pathlib
@@ -14,7 +14,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from studio_mcp import Studio  # noqa: E402
 
-OUT = pathlib.Path("art/captures/gate-02")
+OUT = pathlib.Path("art/captures/gate-02b")
 st = Studio()
 
 

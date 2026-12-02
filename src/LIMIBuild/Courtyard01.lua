@@ -68,6 +68,34 @@ function Courtyard01.Build(parent: Instance, origin: CFrame): Model
 	put(Kit.Wall(3, 3, 3, "StoneWarm"), "Block1", 9, 0, 22)
 	put(Kit.Wall(2, 5.5, 2, "Plaster"), "Block2", -12, 0, 52)
 
+	-- Gate 02B : végétation sobre (bacs plantés le long du chemin, haies basses)
+	for i, z in { 9, 21 } do
+		for _, x in { -4.2, 4.2 } do
+			put(Kit.PlanterWithPlant(), "Planter" .. i .. (if x < 0 then "L" else "R"), x, 0, z)
+		end
+	end
+	local function hedge(name: string, x: number, z: number, len: number)
+		local h = Kit.Wall(len, 2.2, 1.8, "Plaster")
+		h.Material = Enum.Material.LeafyGrass
+		h.MaterialVariant = ""
+		h.Color = Color3.fromRGB(70, 98, 54)
+		put(h, name, x, 0, z, "+X")
+	end
+	hedge("HedgeL", -23.6, 30, 34)
+	hedge("HedgeR", 27.6, 40, 40)
+	-- pelouse moins répétitive : grandes nappes de teintes voisines (déterministes)
+	local tints = { Color3.fromRGB(96, 134, 66), Color3.fromRGB(112, 146, 76), Color3.fromRGB(102, 128, 70) }
+	for i = 1, 9 do
+		local patch = Kit.Slab(18 + (i * 7) % 13, 0.04, 14 + (i * 5) % 11, "Plaster")
+		patch.Material = Enum.Material.Grass
+		patch.MaterialVariant = ""
+		patch.Color = tints[(i % 3) + 1]
+		patch.CanCollide = false
+		patch:PivotTo(O * CFrame.new(((i * 37) % 60) - 30, 0.02 + i * 0.003, ((i * 53) % 90) - 5) * CFrame.Angles(0, math.rad((i * 29) % 90), 0))
+		patch.Name = "LawnPatch" .. i
+		patch.Parent = model
+	end
+
 	-- marqueur d'arrivée (pose du joueur après la traversée) : à l'œil, regard +Z
 	local arrival = Instance.new("Part")
 	arrival.Name = "Arrival"

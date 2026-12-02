@@ -50,5 +50,45 @@
   "moderation": "Approved",
   "operationId": "752fc596-483d-4d27-b11d-df3ccb4d4dd8"
  },
- "prints/PRINT-04_courtyard.png": "rbxassetid://128052326933527"
+ "prints/PRINT-04_courtyard.png": "rbxassetid://86488474445887",
+ "audio/Shutter.ogg": {
+  "assetId": "72712331228073",
+  "moderation": "Reviewing",
+  "operationId": "9b4bc99c-ae87-4a18-b4f0-781b94a3bb4b"
+ },
+ "audio/Eject.ogg": {
+  "assetId": "116278316649384",
+  "moderation": "Reviewing",
+  "operationId": "134f3659-d7af-4c26-9f03-53b1515c71ba"
+ },
+ "audio/Paper.ogg": {
+  "assetId": "129179415377578",
+  "moderation": "Reviewing",
+  "operationId": "3a4f89a9-138c-487e-b59a-c39e7aea46b8"
+ },
+ "audio/Place.ogg": {
+  "assetId": "83815530876995",
+  "moderation": "Reviewing",
+  "operationId": "bca4611a-7ea8-40ce-8bfa-c427aae0096e"
+ },
+ "audio/Rustle.ogg": {
+  "assetId": "122078417832948",
+  "moderation": "Reviewing",
+  "operationId": "884ab9d8-eec7-4791-a35a-879850e8bdc5"
+ },
+ "audio/Portal.ogg": {
+  "assetId": "127100236390428",
+  "moderation": "Reviewing",
+  "operationId": "20259140-f8da-4f5b-939b-10c22777959e"
+ },
+ "meshes/LIMI_InstantCameraV3.glb": {
+  "assetId": "126186643602049",
+  "moderation": "Approved",
+  "operationId": "93d4537a-90da-45d0-8ea8-54a20d8e7b10"
+ },
+ "meshes/LIMI_HandKit.glb": {
+  "assetId": "89782202480214",
+  "moderation": "Approved",
+  "operationId": "9ab20d4b-a203-481d-b55c-f6a4da8f3fb4"
+ }
 }

@@ -20,6 +20,8 @@ local Config = {
 	},
 	Photo = {
 		Zone = 0.62, -- côté de la zone photo carrée, en fraction de la hauteur d'écran
+		CaptureTTL = 120, -- s : une prise non posée expire (serveur)
+		MaxPending = 2, -- prises en attente par joueur (la plus ancienne est retirée)
 		HeldCard = Vector2.new(0.31, 0.38), -- tirage tenu (studs, échelle 1:28)
 		Card = Vector2.new(6.9, 8.4), -- tirage posé, taille humaine (studs)
 		ImageSide = 6.2, -- côté de l'image carrée sur le tirage posé
@@ -38,7 +40,9 @@ local Config = {
 	},
 	Place = {
 		MaxDistance = 45, -- portée de pose depuis la tête du joueur
-		MaxPlaced = 6, -- au-delà, le plus ancien posé est retiré
+		MaxPlaced = 6, -- par propriétaire ; au-delà, son plus ancien posé est retiré
+		MaxPlacedTotal = 24, -- plafond global (tous joueurs)
+		AlignAssist = 20, -- ° : lacet d'un fragment aimanté aux axes s'il en est à moins de ça (0 = off)
 		RotateStep = 15, -- R : pivote par 15° (le lacet relatif de la prise est conservé)
 		FragmentDistance = NumberRange.new(4, 40),
 		SupportTolerance = 0.6, -- deux appuis au moins à ±0,6 du plus haut
@@ -46,7 +50,11 @@ local Config = {
 	},
 	Portal = {
 		Cooldown = 1.5,
+		LiveView = true, -- aperçu 3D local de la destination (ViewportFrame) dans l'ouverture
+		CrossTolerance = 4, -- studs : distance max du centre du joueur au plan (validation serveur)
 	},
+	RateLimit = { Capture = 0.7, Place = 0.25, Discard = 0.1, Cross = 0.5, Reset = 2 }, -- s entre appels
+	Demo = { AllowReset = false }, -- remote de reset de démo : désactivée par défaut
 	Viewmodel = {
 		Scale = 1 / 28, -- 1 cm Blender = 1 stud à l'import → 1:28 (1 stud ≈ 28 cm)
 	},
