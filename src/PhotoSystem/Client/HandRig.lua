@@ -132,6 +132,119 @@ HandRig.poses = {
 	},
 }
 
+-- ── Ajustement (Gate 02C) : positionner des bouts de doigts sur des cibles ────────
+-- Cinématique directe « pure » (sans pièces) identique à apply : point de bout d'une
+-- chaîne. Les bouts visés sont les centres des coussinets (cible = surface + normale × r).
+local function chainJoints(s: number, wrist: CFrame, which: number, p: { number }): { Vector3 }
+	local pts = {}
+	if which <= 4 then
+		local f = FINGERS[which]
+		local j = wrist * CFrame.new(s * f.x * CM, 0.1 * CM, -PALM_LEN * CM) * A(0, rad(s * p[1]), 0)
+		table.insert(pts, j.Position)
+		for i = 1, 3 do
+			j = j * A(rad(-p[i + 1]), 0, 0) * CFrame.new(0, 0, -f.len[i] * CM)
+			table.insert(pts, j.Position)
+		end
+		return pts
+	end
+	local j = wrist * CFrame.new(s * THUMB.base.X * CM, THUMB.base.Y * CM, THUMB.base.Z * CM) * A(0, rad(s * p[1]), 0) * A(rad(-p[2]), 0, 0)
+	table.insert(pts, j.Position)
+	for i = 1, 3 do
+		j = j * A(0, rad(-s * p[i + 2]), 0) * CFrame.new(0, 0, -THUMB.len[i] * CM)
+		table.insert(pts, j.Position)
+	end
+	return pts
+end
+local function chainTip(s: number, wrist: CFrame, which: number, p: { number }): Vector3
+	local pts = chainJoints(s, wrist, which, p)
+	return pts[#pts]
+end
+HandRig.chainJoints = chainJoints
+HandRig.PALM_LEN = PALM_LEN * CM
+
+local NAMES = { Index = 1, Middle = 2, Ring = 3, Pinky = 4, Thumb = 5 }
+-- bornes articulaires (degrés) ; phalange distale couplée (≈ 0,7 × intermédiaire)
+local FBOUNDS = { { -18, 18 }, { -5, 95 }, { 0, 100 } }
+local TBOUNDS = { { -20, 90 }, { -30, 70 }, { -5, 60 }, { -5, 70 }, { -5, 70 } }
+
+local function fitChain(s: number, wrist: CFrame, which: number, target: Vector3, init: { number }): ({ number }, number)
+	local thumb = which == 5
+	local p = table.clone(init)
+	local free = if thumb then { 1, 2, 3, 4, 5 } else { 1, 2, 3 }
+	local function full(q: { number }): { number }
+		if thumb then
+			return q
+		end
+		return { q[1], q[2], q[3], q[3] * 0.7 }
+	end
+	local function cost(q: { number }): number
+		local e = (chainTip(s, wrist, which, full(q)) - target).Magnitude
+		return e * e
+	end
+	local q = if thumb then p else { p[1], p[2], p[3] }
+	local best = cost(q)
+	for _, step in { 12, 6, 3, 1.5, 0.75, 0.3 } do
+		local improved = true
+		local guard = 0
+		while improved and guard < 60 do
+			improved = false
+			guard += 1
+			for _, k in free do
+				local b = if thumb then TBOUNDS[k] else FBOUNDS[k]
+				for _, d in { step, -step } do
+					local old = q[k]
+					q[k] = math.clamp(old + d, b[1], b[2])
+					local c = cost(q)
+					if c < best - 1e-12 then
+						best = c
+						improved = true
+					else
+						q[k] = old
+					end
+				end
+			end
+		end
+	end
+	return full(q), math.sqrt(best)
+end
+
+-- Pose dont les bouts des doigts nommés atteignent `targets` (repère monde, comme
+-- `wrist`) ; les autres doigts gardent la pose de départ. Renvoie la pose et l'erreur
+-- maximale (studs) pour contrôle.
+function HandRig.fit(side: number, wrist: CFrame, targets: { [string]: Vector3 }, from: Pose): (Pose, number, { [string]: number })
+	local pose = { fingers = table.clone(from.fingers :: any), thumb = table.clone(from.thumb :: any) }
+	local worst = 0
+	local errs = {}
+	for name, target in targets do
+		local w = NAMES[name]
+		local init = if w == 5 then pose.thumb else pose.fingers[w]
+		local q, err = fitChain(side, wrist, w, target, init)
+		if w == 5 then
+			pose.thumb = q
+		else
+			pose.fingers[w] = q
+		end
+		worst = math.max(worst, err)
+		errs[name] = err
+	end
+	return pose :: any, worst, errs
+end
+
+function HandRig.lerpPose(a: Pose, b: Pose, t: number): Pose
+	local f = {}
+	for i = 1, 4 do
+		local fa, fb = (a.fingers :: any)[i], (b.fingers :: any)[i]
+		f[i] = { fa[1] + (fb[1] - fa[1]) * t, fa[2] + (fb[2] - fa[2]) * t, fa[3] + (fb[3] - fa[3]) * t, fa[4] + (fb[4] - fa[4]) * t }
+	end
+	local th = {}
+	for i = 1, 5 do
+		th[i] = (a.thumb :: any)[i] + ((b.thumb :: any)[i] - (a.thumb :: any)[i]) * t
+	end
+	return { fingers = f, thumb = th }
+end
+
+HandRig.FINGER_R = 0.78 * CM
+
 function HandRig:destroy()
 	self.model:Destroy()
 end

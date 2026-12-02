@@ -1,0 +1,43 @@
+{
+ "spawn": [
+  14.034853771850857,
+  -0.0,
+  [
+   -2.62,
+   4.5,
+   9.51
+  ]
+ ],
+ "1_stair_shot": "Holding kind=Fragment err=nil",
+ "1_preview": [
+  1.52,
+  27.91,
+  0.0
+ ],
+ "1_after_place": "Ready kind=Fragment err=nil",
+ "2_after_crossing": [
+  0.58,
+  4.53,
+  44.44
+ ],
+ "2_portal_shot_from": [
+  0.6911868423870954,
+  9.444955638863277,
+  [
+   -10.47,
+   4.42,
+   39.2
+  ]
+ ],
+ "2_portal_shot": "Holding kind=Portal err=nil visible=1",
+ "3_after_portal_place": "Ready kind=Portal err=nil",
+ "3_after_portal": "monde z=614.6 (cour ≈ 600) cross=ok",
+ "4_wall_shot": "Holding kind=Plain err=nil",
+ "4_after_plain_place": "Ready kind=Plain err=nil",
+ "4_blocked_pos": [
+  0.12,
+  4.59,
+  622.95
+ ],
+ "console": ""
+}

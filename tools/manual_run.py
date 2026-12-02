@@ -2,8 +2,8 @@
 
 Aucune téléportation, aucune PhotoDemoAPI, aucun repositionnement : depuis le spawn,
 le script envoie de vraies entrées (MCP user_keyboard_input / user_mouse_input) :
-  W/S marche, ←/→ tourner (contrôle Roblox par défaut), Page préc./suiv. incliner la vue (touche
-  d'accessibilité de la démo), clic droit maintenu = viser, clic gauche = déclencher,
+  W/S marche, ←/→ tourner (contrôle Roblox par défaut), Page préc./suiv. incliner la vue (outil de dev,
+  activé par l'attribut Workspace LIMIDevPitchKeys), clic droit maintenu = viser, clic gauche = déclencher,
   E poser/confirmer, R pivoter, molette distance, Q annuler.
 Les orientations sont corrigées en boucle fermée : le script LIT la direction de la
 caméra (observation) puis tape les flèches — comme un joueur qui ajuste son cadrage.
@@ -21,7 +21,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from studio_mcp import Studio  # noqa: E402
 
-OUT = pathlib.Path("art/captures/gate-02b")
+OUT = pathlib.Path(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--out=")), "art/captures/gate-02b"))
 OUT.mkdir(parents=True, exist_ok=True)
 st = Studio()
 LOG = {}
@@ -130,6 +130,9 @@ def rec(on):
 
 print(text("start_stop_play", {"is_start": True}))
 time.sleep(8)
+# outil de dev : active les touches d'inclinaison (désactivées pour les joueurs)
+text("execute_luau", {"datamodel_type": "Server", "code": 'workspace:SetAttribute("LIMIDevPitchKeys", true) return 1'})
+time.sleep(0.5)
 LOG["spawn"] = look()
 
 # ── Segment 1 : le fragment (escalier) ──────────────────────────────────────────

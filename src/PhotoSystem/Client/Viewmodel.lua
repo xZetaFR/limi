@@ -1,10 +1,13 @@
 --!strict
--- PhotoSystem — viewmodel FPS v3 (Gate 02B) : appareil compact + deux mains articulées.
--- Main droite : saisit la poignée, index près du déclencheur, pouce au dos.
--- Main gauche : soutient le boîtier, puis pince (pouce/index) le tirage à la sortie
--- de la fente et le garde en main. Le tirage reste le même objet de bout en bout.
--- Les poses sont résolues par `solve(base, dt)` : `base` = repère caméra (Play) ou
--- n'importe quelle CFrame (aperçu en Edit, tools/preview_viewmodel.lua).
+-- PhotoSystem — viewmodel FPS v4 (Gate 02C) : appareil compact + deux mains articulées.
+-- Prises AJUSTÉES sur la géométrie (HandRig.fit) une fois à la création :
+--  * main droite : paume sur le flanc droit, talon dépassant derrière, pouce sur le dos,
+--    index sur le déclencheur, autres doigts enroulés sur la poignée avant ;
+--  * main gauche : symétrique sur le flanc gauche tant qu'aucun tirage n'est tenu ;
+--  * éjection : le tirage monte par la fente du DESSUS (visible sans tourner l'appareil),
+--    la main gauche quitte le boîtier, pince le coin haut-gauche (pouce devant, index
+--    derrière) et l'emporte. La main reste attachée au tirage (repère du tirage).
+-- `solve(base, dt)` : `base` = repère caméra (Play) ou toute CFrame (aperçu Edit).
 
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -15,42 +18,46 @@ Viewmodel.__index = Viewmodel
 
 local A = CFrame.Angles
 local rad = math.rad
-local CM = 1 / 28
+local R = HandRig.FINGER_R
 
 -- poses de l'appareil (repère caméra, studs)
 local CAM_POSES = {
-	Hidden = CFrame.new(0.3, -1.1, -0.75) * A(rad(-50), rad(-10), 0),
-	Ready = CFrame.new(0.27, -0.3, -0.78) * A(rad(4), rad(-12), rad(2)),
+	Hidden = CFrame.new(0.22, -1.1, -0.75) * A(rad(-50), rad(-6), 0),
+	Ready = CFrame.new(0.2, -0.33, -0.8) * A(rad(6), rad(-8), rad(1)),
 	Aim = CFrame.new(0.02, -0.04, -0.3) * A(0, 0, 0),
 	Shutter = CFrame.new(0.02, -0.05, -0.29) * A(rad(1.5), 0, 0),
-	Eject = CFrame.new(0.16, -0.24, -0.72) * A(rad(-14), rad(62), rad(-6)),
-	Holding = CFrame.new(0.36, -0.42, -0.82) * A(rad(4), rad(-18), rad(4)),
-	Preview = CFrame.new(0.4, -0.5, -0.84) * A(rad(0), rad(-22), rad(6)),
+	Eject = CFrame.new(0.16, -0.36, -0.78) * A(rad(14), rad(-6), 0),
+	Holding = CFrame.new(0.34, -0.42, -0.84) * A(rad(6), rad(-14), rad(3)),
+	Preview = CFrame.new(0.38, -0.5, -0.86) * A(rad(2), rad(-18), rad(5)),
 }
 -- tirage tenu (repère caméra)
-local PHOTO_HOLD = CFrame.new(-0.2, -0.2, -0.66) * A(rad(-6), rad(12), rad(-5))
-local PHOTO_PREVIEW = CFrame.new(-0.24, -0.33, -0.72) * A(rad(-18), rad(16), rad(-7))
+local PHOTO_HOLD = CFrame.new(-0.2, -0.22, -0.68) * A(rad(-4), rad(10), rad(-3))
+local PHOTO_PREVIEW = CFrame.new(-0.24, -0.34, -0.74) * A(rad(-16), rad(14), rad(-5))
 
--- Repère de main construit à partir de la direction des doigts et du dos de la main
--- (repère appareil/caméra) : l'avant-bras part toujours vers le bas et l'arrière.
+-- géométrie de l'appareil (repère pivot, mesurée sur l'asset normalisé v3)
+local BODY = Vector3.new(0.464, 0.321, 0.286)
+local SLOT = Vector3.new(-0.03, BODY.Y / 2, 0.035) -- fente supérieure
+local BUTTON_TOP = Vector3.new(0.161, 0.189, -0.057)
+
+-- Repère de main : direction des doigts et dos de la main
 local function handFrame(pos: Vector3, fingers: Vector3, back: Vector3): CFrame
 	local z = -fingers.Unit
 	local y = (back - z * back:Dot(z)).Unit
 	local x = y:Cross(z)
 	return CFrame.fromMatrix(pos, x, y, z)
 end
--- main droite : paume sur le flanc droit, doigts vers l'avant/haut autour de la poignée
-local RIGHT_FINGERS = Vector3.new(-0.15, 0.7, -1)
-local RIGHT_BACK = Vector3.new(1, 0, 0.15)
-local RIGHT_PALM = Vector3.new(7.7, -1.0, 0.2) * CM
--- main gauche : paume vers le haut sous le boîtier, doigts vers la droite/avant
-local LEFT_FINGERS = Vector3.new(0.75, 0.85, -0.45)
-local LEFT_BACK = Vector3.new(0, -1, 0)
-local LEFT_PALM = Vector3.new(-2.6, -6.0, 0.4) * CM
--- pince : la main gauche arrive par le bas-gauche
-local PINCH_FINGERS = Vector3.new(0.75, 0.75, -0.55)
-local PINCH_BACK = Vector3.new(-0.5, 0.2, 1)
-local PALM_HALF = 3.6 * CM
+
+-- Prises ajustées HORS LIGNE (tools/fit_hands.lua : poignet 6 ddl + doigts, cibles sur
+-- la géométrie, pénalité de pénétration). Mains : repère appareil ; pince : repère du
+-- coin haut-gauche du tirage (+Z = face image). Erreurs résiduelles en commentaire
+-- (doigts avant, cachés par le boîtier).
+local GRIPS = {
+	RightGrip = { CFrame.new(0.3620, -0.0789, 0.2530, -0.3997, 0.9107, 0.1041, -0.8939, -0.3621, -0.2642, -0.2029, -0.1986, 0.9588), { fingers = { { 12.3, 36.6, 31.9, 22.3 }, { -18.0, 2.4, 36.4, 25.5 }, { -18.0, -5.0, 41.5, 29.0 }, { -18.0, -2.5, 42.4, 29.7 } }, thumb = { -13.2, 70.0, 2.5, 35.5, 53.8 } } }, -- Index=0.002 Middle=0.027 Pinky=0.042 Ring=0.033 Thumb=0.001
+	LeftGrip = { CFrame.new(-0.4412, -0.1893, 0.1643, 0.1529, -0.9331, -0.3255, 0.7565, 0.3224, -0.5690, 0.6359, -0.1592, 0.7552), { fingers = { { -17.2, -4.6, 41.2, 28.8 }, { -9.4, -3.5, 55.0, 38.5 }, { -9.4, 4.0, 57.5, 40.2 }, { -6.3, 34.1, 26.6, 18.7 } }, thumb = { 87.3, 69.6, -5.0, 22.2, 70.0 } } }, -- erreurs ≤ 0.001
+	PinchOpen = { CFrame.new(-0.2726, -0.2394, -0.0690, 0.1080, -0.8416, -0.5293, 0.1370, 0.5399, -0.8305, 0.9847, 0.0172, 0.1736), { fingers = { { -17.6, -4.2, 88.5, 61.9 }, { 2.0, 58.0, 74.0, 42.0 }, { 4.0, 64.0, 74.0, 42.0 }, { 8.0, 70.0, 74.0, 40.0 } }, thumb = { 71.9, 29.1, 14.0, 39.9, 34.0 } } },
+	Pinch = { CFrame.new(-0.2771, -0.1519, -0.1303, 0.0028, -0.8190, -0.5738, 0.0037, 0.5738, -0.8190, 1.0000, 0.0002, 0.0046), { fingers = { { 15.8, 25.7, 85.0, 59.5 }, { 2.0, 58.0, 74.0, 42.0 }, { 4.0, 64.0, 74.0, 42.0 }, { 8.0, 70.0, 74.0, 40.0 } }, thumb = { 80.8, 55.8, 13.4, 37.0, 57.6 } } },
+}
+local CORNER_INSET = 0.03
 
 function Viewmodel.new(assets: Folder, cfg: any, parent: Instance?)
 	local self = setmetatable({}, Viewmodel)
@@ -59,6 +66,14 @@ function Viewmodel.new(assets: Folder, cfg: any, parent: Instance?)
 	self.root = root
 	self.camera = (assets:WaitForChild("InstantCamera") :: Model):Clone()
 	self.camera.Parent = root
+	-- fente supérieure (détail visuel ; la fente avant du mesh reste décorative)
+	local slit = Instance.new("Part")
+	slit.Name = "SlotTop"
+	slit.Size = Vector3.new(0.335, 0.004, 0.016)
+	slit.Color = Color3.fromRGB(38, 38, 40)
+	slit.Material = Enum.Material.SmoothPlastic
+	slit.CFrame = self.camera:GetPivot() * CFrame.new(SLOT + Vector3.new(0, 0.0005, 0))
+	slit.Parent = self.camera
 	local kit = assets:WaitForChild("HandKit") :: Folder
 	self.right = HandRig.new(kit, 1, root)
 	self.left = HandRig.new(kit, -1, root)
@@ -71,14 +86,27 @@ function Viewmodel.new(assets: Folder, cfg: any, parent: Instance?)
 			d.CastShadow = false
 		end
 	end
+	for _, h in { self.right, self.left } do
+		h.sleeve.Color = Color3.fromRGB(74, 76, 82)
+		h.sleeve.Material = Enum.Material.Fabric
+	end
 	self.button = self.camera:FindFirstChild("Button") :: BasePart?
 	self.buttonRest = if self.button then self.camera:GetPivot():ToObjectSpace(self.button.CFrame) else nil
-	local slot = (self.camera.PrimaryPart :: BasePart):FindFirstChild("Slot") :: Attachment?
-	self.slotLocal = if slot then CFrame.new(self.camera:GetPivot():PointToObjectSpace(slot.WorldPosition)) else CFrame.new(0, -0.125, -0.15)
-	-- point de pincement de la main gauche (milieu pouce/index) dans le repère du poignet
-	self.left:apply(CFrame.identity, HandRig.poses.Pinch)
-	local mid = (self.left:tip("Index") + self.left:tip("Thumb")) / 2
-	self.pinchInWrist = CFrame.new(mid)
+	-- prises (constantes) ; pression : seul l'index est réajusté, poignet inchangé
+	self.gripR = GRIPS.RightGrip
+	local pressPose, pressErr = HandRig.fit(1, GRIPS.RightGrip[1], { Index = BUTTON_TOP + Vector3.new(0, R - 0.008, 0) }, GRIPS.RightGrip[2] :: any)
+	self.gripRPress = { GRIPS.RightGrip[1], pressPose }
+	self.gripL = GRIPS.LeftGrip
+	self.pinch = GRIPS.Pinch
+	self.pinchOpen = GRIPS.PinchOpen
+	self.fitError = pressErr
+	-- main gauche : ancre courante + transition (aucun « glissement » une fois arrivée)
+	self.leftAnchor = "camera"
+	self.leftFrom = nil :: CFrame?
+	self.leftFromPose = nil :: any
+	self.leftT = 1
+	self.leftLast = CFrame.identity
+	self.leftLastPose = self.gripL[2]
 	self.state = "Hidden"
 	self.current = CAM_POSES.Hidden
 	self.photo = nil :: BasePart?
@@ -106,6 +134,12 @@ function Viewmodel:setVisible(v: boolean)
 	self.visible = v
 end
 
+-- repère du coin pincé (haut-gauche) du tirage
+function Viewmodel:_corner(pcf: CFrame): CFrame
+	local sz = (self.photo :: BasePart).Size
+	return pcf * CFrame.new(-sz.X / 2 + CORNER_INSET, sz.Y / 2 - CORNER_INSET, 0)
+end
+
 function Viewmodel:spawnPhoto(size: Vector2): BasePart
 	if self.photo then
 		self.photo:Destroy()
@@ -127,7 +161,6 @@ function Viewmodel:holdPhoto(mode: string)
 	self.photoMode = mode
 end
 
--- détache le tirage (matérialisation) : le contrôleur l'anime ensuite vers le monde
 function Viewmodel:releasePhoto(): BasePart?
 	local p = self.photo
 	self.photo = nil
@@ -154,11 +187,34 @@ local function lerp(a: CFrame, b: CFrame, dt: number, k: number): CFrame
 	return a:Lerp(b, 1 - math.exp(-dt * k))
 end
 
+local function smooth(t: number): number
+	return t * t * (3 - 2 * t)
+end
+
+function Viewmodel:_left(anchor: string, cf: CFrame, pose: any, dt: number, dur: number, base: CFrame)
+	if anchor ~= self.leftAnchor then
+		self.leftAnchor = anchor
+		self.leftFrom = self.leftLast
+		self.leftFromPose = self.leftLastPose
+		self.leftT = 0
+	end
+	self.leftT = math.min(1, self.leftT + dt / dur)
+	local w = smooth(self.leftT)
+	local out, outPose = cf, pose
+	if w < 1 and self.leftFrom then
+		-- arc : la main passe DEVANT le boîtier (côté joueur), jamais à travers
+		local a = math.sin(w * math.pi)
+		out = (self.leftFrom :: CFrame):Lerp(cf, w) + (base.LookVector * -0.14 + base.UpVector * 0.03 - base.RightVector * 0.04) * a
+		outPose = HandRig.lerpPose(self.leftFromPose, pose, w)
+	end
+	self.leftLast, self.leftLastPose = out, outPose
+	self.left:apply(out, outPose)
+end
+
 function Viewmodel:solve(base0: CFrame, dt: number)
 	self.t += dt
 	local fast = self.state == "Aim" or self.state == "Shutter"
 	self.current = lerp(self.current, CAM_POSES[self.state] or CAM_POSES.Ready, dt, if fast then 16 else 9)
-	-- balancement très léger (souris + marche)
 	local md = if self.conn then UserInputService:GetMouseDelta() else Vector2.zero
 	self.sway = self.sway:Lerp(Vector2.new(math.clamp(md.X, -20, 20), math.clamp(md.Y, -20, 20)) * 0.0012, 1 - math.exp(-dt * 8))
 	local plr = game:GetService("Players").LocalPlayer
@@ -168,65 +224,56 @@ function Viewmodel:solve(base0: CFrame, dt: number)
 	local base = base0 * bob * CFrame.new(-self.sway.X, self.sway.Y, 0) * A(self.sway.Y * 0.5, self.sway.X * 0.5, 0)
 	local camCF = base * self.current
 	self.camera:PivotTo(camCF)
+	local pressing = false
 	if self.button and self.buttonRest then
 		local press = 0
 		if self.buttonT > 0 then
 			self.buttonT -= dt
 			press = 0.006
+			pressing = true
 		end
 		self.button.CFrame = camCF * self.buttonRest * CFrame.new(0, -press, 0)
 	end
-	-- main droite : toujours sur la poignée (pression de l'index au déclenchement)
-	local rf = handFrame(Vector3.zero, RIGHT_FINGERS, RIGHT_BACK)
-	local rightWrist = camCF * (CFrame.new(RIGHT_PALM) * rf * CFrame.new(0, 0, PALM_HALF))
-	self.right:apply(rightWrist, if self.buttonT > 0 then HandRig.poses.GripPress else HandRig.poses.Grip)
+	local g = if pressing then self.gripRPress else self.gripR
+	self.right:apply(camCF * g[1], g[2])
 
 	-- tirage + main gauche
-	local leftWrist: CFrame
-	local leftPose = HandRig.poses.Support
 	if self.photo and self.photoMode ~= "none" then
 		local h = self.photo.Size.Y
+		local pcf: CFrame
 		if self.photoMode == "eject" then
-			-- le papier sort de la fente (glisse vers l'avant de l'appareil)
+			-- le papier monte par la fente supérieure (face image vers le joueur)
 			self.photoT = math.min(1, self.photoT + dt / 0.9)
-			local out = self.photoT * h * 0.82
-			local pcf = camCF * self.slotLocal * CFrame.new(0, 0, -out + h / 2) * A(rad(-90), 0, 0)
+			local out = math.min(self.photoT / 0.8, 1) * h * 0.72
+			pcf = camCF * CFrame.new(SLOT + Vector3.new(0, -h / 2 + out, 0))
 			self.photo.CFrame = pcf
 			self.photoCurrent = base:ToObjectSpace(pcf)
-			-- la main gauche vient se placer, pince ouverte, au bord sorti du papier
-			local grab = (pcf * CFrame.new(0, -h / 2 + 0.03, 0)).Position
-			leftWrist = self:_pinchAt(base, grab)
-			leftPose = if self.photoT > 0.85 then HandRig.poses.Pinch else HandRig.poses.PinchOpen
+			if self.photoT < 0.35 then
+				self:_left("camera", camCF * self.gripL[1], self.gripL[2], dt, 0.3, base)
+			else
+				if self.photoT > 0.85 then
+					self:_left("photo", self:_corner(pcf) * self.pinch[1], self.pinch[2], dt, 0.12, base)
+				else
+					self:_left("photoOpen", self:_corner(pcf) * self.pinchOpen[1], self.pinchOpen[2], dt, 0.38, base)
+				end
+			end
 		else
 			local goal = if self.photoMode == "preview" then PHOTO_PREVIEW else PHOTO_HOLD
 			self.photoCurrent = lerp(self.photoCurrent, goal, dt, 8)
-			local pcf = base * self.photoCurrent
+			pcf = base * self.photoCurrent
 			self.photo.CFrame = pcf
-			-- pince sur le coin bas-gauche du tirage
-			local grab = (pcf * CFrame.new(-self.photo.Size.X / 2 + 0.04, -h / 2 + 0.06, 0)).Position
-			leftWrist = self:_pinchAt(base, grab)
-			leftPose = HandRig.poses.Pinch
+			self:_left("photo", self:_corner(pcf) * self.pinch[1], self.pinch[2], dt, 0.3, base)
 		end
 	else
-		local lf = handFrame(Vector3.zero, LEFT_FINGERS, LEFT_BACK)
-		leftWrist = camCF * (CFrame.new(LEFT_PALM) * lf * CFrame.new(0, 0, PALM_HALF))
+		self:_left("camera", camCF * self.gripL[1], self.gripL[2], dt, 0.35, base)
 	end
-	self.left:apply(leftWrist, leftPose)
 
-	-- visibilité : en visée l'appareil est à l'œil (vue par le viseur)
 	local hide = (not self.visible) or ((self.state == "Aim" or self.state == "Shutter") and self.current.Position.Z > -0.5)
 	for _, d in self.root:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.LocalTransparencyModifier = if hide then 1 else 0
 		end
 	end
-end
-
--- poignet gauche tel que le point de pince (milieu pouce/index) soit sur `point`,
--- main orientée « venant du bas-gauche » dans le repère caméra `base`
-function Viewmodel:_pinchAt(base: CFrame, point: Vector3): CFrame
-	local rot = base.Rotation * handFrame(Vector3.zero, PINCH_FINGERS, PINCH_BACK)
-	return CFrame.new(point) * rot * self.pinchInWrist:Inverse()
 end
 
 function Viewmodel:destroy()

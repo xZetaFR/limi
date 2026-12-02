@@ -1,8 +1,8 @@
 -- Démo LIMI — démarrage client du PhotoSystem.
--- * Inclinaison de la vue au clavier (Page préc. / Page suiv. ; ↑/↓ font marcher dans Roblox) : commande d'accessibilité de la DÉMO
---   (pas du produit). Les outils MCP ne peuvent pas injecter le regard souris en
---   première personne verrouillée ; ces touches permettent un parcours piloté par de
---   vraies entrées clavier/souris, sans téléportation ni API.
+-- * Inclinaison de la vue au clavier (Page préc. / Page suiv.) : OUTIL DE DÉVELOPPEMENT
+--   uniquement, DÉSACTIVÉ par défaut. Il ne s'active que si l'attribut Workspace
+--   « LIMIDevPitchKeys » vaut true (posé par tools/manual_run.py, car les outils MCP ne
+--   peuvent pas injecter le regard souris). Un joueur utilise la souris (contrôle natif).
 -- * API de test locale (BindableFunction) : réservée aux tests automatisés.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -12,6 +12,9 @@ local api = require(RS.PhotoSystem.Client.Controller).Start(require(RS.PhotoDemo
 
 local PITCH_RATE = math.rad(70) -- °/s
 RunService:BindToRenderStep("PhotoDemoPitch", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	if workspace:GetAttribute("LIMIDevPitchKeys") ~= true then
+		return
+	end
 	local dir = (if UserInputService:IsKeyDown(Enum.KeyCode.PageUp) then 1 else 0) - (if UserInputService:IsKeyDown(Enum.KeyCode.PageDown) then 1 else 0)
 	if dir ~= 0 then
 		local cam = workspace.CurrentCamera

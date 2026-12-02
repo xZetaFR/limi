@@ -1,6 +1,13 @@
 # Statut — 2026-12-02
 **Direction actuelle** : produit = système photographique instantané commercialisable ([PHOTO-SYSTEM-DEMO.md](PHOTO-SYSTEM-DEMO.md), [GATE-02B-BRIEF.md](GATE-02B-BRIEF.md)) ; la galerie sert de démonstration.
 
+**Gate 02C** (validation finale, recadrée sur la cohérence visuelle) livrée en branche `feat/gate-02c-final-validation`, **en attente de revue**. Rapport : [reports/GATE-02C.md](reports/GATE-02C.md). Vidéo : `art/captures/gate-02c/manual_run.mp4`.
+- Fait : viewmodel v4 (prise à deux mains ajustée sur la géométrie, pouces au dos, index sur le déclencheur, tirage sortant par la fente du dessus, pince pouce/index lisible) ; parcours réel rejoué sans régression ; FPS au premier plan : 60 (plafond Studio) avec 0, 1 ou 2 portails et pendant la traversée, p99 ≈ 18 ms ; analyse documentée de la visibilité des photos (limite d'API, re-rendu recommandé pour le multijoueur) ; touches Page préc./suiv. réservées au dev (désactivées par défaut).
+- Abandonné sur décision de la direction : tests multijoueur (démo solo filmée).
+- Non testé : TTL réel, déconnexion, ancien test automatisé, expérience publiée, regard souris via l'outil.
+- Non commencé : Gate 03. Ne pas démarrer sans accord.
+
+## Historique Gate 02B
 **Gate 02B** (Product Polish) livré en branche `feat/gate-02b-product-polish`, **en attente de revue**. Rapport : [reports/GATE-02B.md](reports/GATE-02B.md). Vidéo réelle avec son, jouée uniquement avec les entrées du joueur : `art/captures/gate-02b/manual_run.mp4`.
 - Fait : appareil v3 (Blender) et mains articulées ; 6 sons intégrés (Approved) ; matérialisation progressive ; UI sans identifiants ; portail = intérieur du tableau avec vue 3D en direct (parallaxe) ; cour végétalisée et tableau re-rendu ; intégrité serveur (TTL, plafonds, débit, re-classification, appuis, collisions, quotas, traversée autorisée par le serveur) ; 15 attaques rejetées ; 10 cycles sans fuite ; parcours complet sans téléportation ni API.
 - Écarts : touche Page préc./suiv. ajoutée pour incliner la vue (accessibilité de démo) ; vidéo en 4 segments enchaînés (limite d'outil ≈ 30 s).
