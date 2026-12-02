@@ -1,0 +1,12 @@
+{
+ "viewport": "1197, 628",
+ "A_galerie_sans_portail": "fps=59.8 frames=300 moyMs=16.67 p50=16.69 p95=17.67 p99=18.35 maxMs=19.3",
+ "B_un_portail_visible": "fps=59.8 frames=300 moyMs=16.67 p50=16.64 p95=18.00 p99=18.37 maxMs=18.8",
+ "C_portails_posés": "2",
+ "C_deux_portails_visibles": "fps=59.8 frames=300 moyMs=16.67 p50=16.68 p95=17.75 p99=18.20 maxMs=18.5",
+ "D_traversee": "fps=59.8 frames=300 moyMs=16.67 p50=16.67 p95=17.81 p99=18.17 maxMs=18.4",
+ "D_apres": "ok z=600",
+ "E_cour": "fps=59.8 frames=300 moyMs=16.66 p50=16.71 p95=17.73 p99=18.27 maxMs=18.7",
+ "instances_client": "829",
+ "machine": "CPU: 11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz | GPU: Intel(R) UHD Graphics, NVIDIA GeForce RTX 3050 Laptop GPU | RAM: 16 Go | Écran: 1920x1080 144 Hz"
+}

@@ -1,6 +1,13 @@
 # Statut — 2026-12-02
 **Direction actuelle** : produit = système photographique instantané commercialisable ([PHOTO-SYSTEM-DEMO.md](PHOTO-SYSTEM-DEMO.md), [GATE-02B-BRIEF.md](GATE-02B-BRIEF.md)) ; la galerie sert de démonstration.
 
+**Gate 02D** (viewmodel FPS) livrée en branche `feat/gate-02d-viewmodel-polish`, **en attente de validation finale**. Rapport : [reports/GATE-02D.md](reports/GATE-02D.md). Place Roblox **version 42**. Vidéo 60 FPS : `art/captures/gate-02d/play/manual_run.mp4`.
+- Fait : mains riggées (Blender, 18 os/main, texture de détails ongles/plis, peau mate) téléversées (asset 108871185817889, révision 3) et intégrées (`ViewmodelRigged.lua`, poses générées `HandPoses.lua`) ; animations à ressorts (poids, idle, pression, éjection, atteinte, saisie du coin, transport, lâcher, retour — plus de pince dans le vide) ; tirage calculé depuis la main (écart mesuré 0) ; indications lisibles (pastille translucide) ; parcours réel rejoué ; 60 FPS inchangés.
+- Secours : mains en capsules v4 via `Config.Viewmodel.Hands = "Capsules"` (tag `viewmodel-v4-capsules`).
+- Limites : coutures de texture visibles en très gros plan, pas de normal map, appareil visible en bas d'écran pendant la visée (choix), expérience publiée non testée.
+- Non commencé : Gate 03. Ne pas démarrer sans accord.
+
+## Historique Gate 02C
 **Gate 02C** (validation finale, recadrée sur la cohérence visuelle) livrée en branche `feat/gate-02c-final-validation`, **en attente de revue**. Rapport : [reports/GATE-02C.md](reports/GATE-02C.md). Vidéo : `art/captures/gate-02c/manual_run.mp4`.
 - Fait : viewmodel v4 (prise à deux mains ajustée sur la géométrie, pouces au dos, index sur le déclencheur, tirage sortant par la fente du dessus, pince pouce/index lisible) ; parcours réel rejoué sans régression ; FPS au premier plan : 60 (plafond Studio) avec 0, 1 ou 2 portails et pendant la traversée, p99 ≈ 18 ms ; analyse documentée de la visibilité des photos (limite d'API, re-rendu recommandé pour le multijoueur) ; touches Page préc./suiv. réservées au dev (désactivées par défaut).
 - Abandonné sur décision de la direction : tests multijoueur (démo solo filmée).

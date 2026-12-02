@@ -119,7 +119,7 @@ hw = subprocess.run(["powershell", "-NoProfile", "-Command",
                      "\"CPU: $($c.Name) | GPU: $($g -join ', ') | RAM: $m Go | Écran: $($d.CurrentHorizontalResolution)x$($d.CurrentVerticalResolution) $($d.CurrentRefreshRate) Hz\""],
                     capture_output=True, text=True).stdout.strip()
 R["machine"] = hw
-out = pathlib.Path("art/captures/gate-02c")
+out = pathlib.Path(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--out=")), "art/captures/gate-02c"))
 out.mkdir(parents=True, exist_ok=True)
 (out / "perf.json").write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
 print(json.dumps(R, indent=1, ensure_ascii=False))

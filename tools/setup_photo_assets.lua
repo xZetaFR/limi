@@ -115,7 +115,91 @@ for _, s in hspec do
 	p.Parent = kit
 end
 
-local checks = { "Lens z=" .. string.format("%.3f", forwardZ(cam, "Lens")), "Slot y=" .. string.format("%.3f", cam:GetPivot():PointToObjectSpace(slot.WorldPosition).Y) }
+-- MAINS RIGGÉES (Gate 02D) : LIMI_HandsV5 (asset 108871185817889) → HandR / HandL.
+-- L'import contient les deux mains (os suffixés _R / _L) sous un seul RootPart : chaque
+-- main devient un modèle autonome (RootPart + Root_<side> + ses maillages), déplaçable
+-- indépendamment. Échelle 1:28, ancré, sans collision ni ombre.
+local srcRig = src:FindFirstChild("LIMI_HandsV5")
+local rigNote = "mains riggées absentes (repli capsules)"
+if srcRig then
+	local SKIN_SLEEVE = Color3.fromRGB(64, 66, 72)
+	local function handModel(side: string)
+		local m = srcRig:Clone()
+		local pl = m:FindFirstChildOfClass("PackageLink")
+		if pl then
+			pl:Destroy()
+		end
+		m:ScaleTo(SCALE)
+		local meshName, sleeveName = "Hand" .. side .. "_Mesh", "Sleeve" .. side
+		local mesh = m:FindFirstChild(meshName, true) :: MeshPart
+		-- squelette de cette main : Root_<side> (os suffixés _R/_L, révision 2 de l'asset)
+		for _, r in m.RootPart:GetChildren() do
+			if r:IsA("Bone") and r.Name ~= "Root_" .. side then
+				r:Destroy()
+			end
+		end
+		local folder = m:FindFirstChild("InitialPoses")
+		if folder then
+			folder:Destroy()
+		end
+		for _, d in m:GetChildren() do
+			if d:IsA("BasePart") and d ~= m.RootPart and d.Name ~= meshName and d.Name ~= sleeveName then
+				d:Destroy()
+			end
+		end
+		for _, d in m:GetDescendants() do
+			if d:IsA("Motor6D") and not (d.Part1 and d.Part1.Parent == m) then
+				d:Destroy()
+			elseif d:IsA("CFrameValue") then
+				d:Destroy()
+			end
+		end
+		local ac = m:FindFirstChildOfClass("AnimationController")
+		if ac then
+			ac:Destroy()
+		end
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				d.CastShadow = false
+				d.Massless = true
+			end
+		end
+		m.RootPart.Transparency = 1
+		local sleeve = m:FindFirstChild(sleeveName) :: MeshPart
+		sleeve.Color = SKIN_SLEEVE
+		sleeve.Material = Enum.Material.Fabric
+		-- peau mate : SurfaceAppearance (texture de détails : ongles, plis) au lieu du
+		-- SmoothPlastic très brillant de l'import
+		local sa = Instance.new("SurfaceAppearance")
+		sa.ColorMap = mesh.TextureID
+		sa.Parent = mesh
+		mesh.TextureID = ""
+		mesh.Material = Enum.Material.SmoothPlastic
+		mesh.Color = Color3.new(1, 1, 1)
+		m.PrimaryPart = m.RootPart
+		m.Name = "Hand" .. side
+		m:SetAttribute("AssetId", 108871185817889)
+		m.Parent = out
+		return m
+	end
+	local hr, hl = handModel("R"), handModel("L")
+	local function count(m)
+		local n = 0
+		for _, d in m:GetDescendants() do
+			if d:IsA("Bone") then
+				n += 1
+			end
+		end
+		return n
+	end
+	rigNote = "mains riggées R/L : os " .. count(hr) .. "/" .. count(hl) .. " taille " .. tostring(hr:GetExtentsSize())
+end
+
+local checks = { rigNote, "Lens z=" .. string.format("%.3f", forwardZ(cam, "Lens")), "Slot y=" .. string.format("%.3f", cam:GetPivot():PointToObjectSpace(slot.WorldPosition).Y) }
 for _, p in kit:GetChildren() do
 	table.insert(checks, p.Name .. "=" .. tostring(p:GetAttribute("CmSize")))
 end

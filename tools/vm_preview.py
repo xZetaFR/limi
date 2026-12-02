@@ -14,7 +14,8 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from studio_mcp import Studio  # noqa: E402
 
-STATES = sys.argv[2:] or ["Ready/none", "Shutter/none", "Eject/eject:0.4", "Eject/eject:1", "Holding/hold", "Preview/preview"]
+HANDS = "Capsules" if "--capsules" in sys.argv else "Rigged"
+STATES = [a for a in sys.argv[2:] if not a.startswith("--")] or ["Ready/none", "Shutter/none", "Eject/eject:0.4", "Eject/eject:1", "Holding/hold", "Preview/preview"]
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "vm_sheet.png")
 EYE = (2.6, 4.6, 12.0)
 LOOK = (2.6, 4.2, 30.0)
@@ -41,21 +42,28 @@ local old = workspace:FindFirstChild("_VMPreview") if old then old:Destroy() end
 local folder = Instance.new("Folder") folder.Name = "_VMPreview" folder.Parent = workspace
 local Viewmodel = require(RS.PhotoSystem.Client.Viewmodel:Clone())
 local eye = CFrame.lookAt(Vector3.new({EYE[0]}, {EYE[1]}, {EYE[2]}), Vector3.new({LOOK[0]}, {LOOK[1]}, {LOOK[2]}))
-local vm = Viewmodel.new(RS.PhotoSystem.Assets, {{}}, folder)
+local vm = Viewmodel.new(RS.PhotoSystem.Assets, {{ Viewmodel = {{ Hands = "{HANDS}" }} }}, folder)
 vm:setState("{state}")
 local mode, t = "{mode}", {t or "nil"}
+for _ = 1, 90 do vm:solve(eye, 1 / 60) end
 if mode ~= "none" then
 	vm:spawnPhoto(Vector2.new(0.31, 0.38))
-	if mode ~= "eject" then vm:holdPhoto(mode) end
+	if mode == "eject" then
+		for _ = 1, math.floor((t or 1) * 0.9 * 60) do vm:solve(eye, 1 / 60) end
+	else
+		-- vraie séquence : éjection (1,05 s, comme le contrôleur) puis maintien
+		for _ = 1, 63 do vm:solve(eye, 1 / 60) end
+		vm:holdPhoto(mode)
+		for _ = 1, 150 do vm:solve(eye, 1 / 60) end
+	end
+else
+	for _ = 1, 150 do vm:solve(eye, 1 / 60) end
 end
-local n = 240
-if mode == "eject" then n = math.floor((t or 1) * 0.9 * 60) end
-for _ = 1, n do vm:solve(eye, 1 / 60) end
-for _, d in folder:GetDescendants() do
-	if d:IsA("BasePart") then
-		local rel = eye:ToObjectSpace(d.CFrame)
-		d.Size = d.Size * {K}
-		d.CFrame = eye * (CFrame.new(rel.Position * {K}) * rel.Rotation)
+-- agrandissement ×K autour de l'œil (positions, tailles ET os des maillages skinnés)
+for _, m in folder:GetChildren() do
+	if m:IsA("Model") then
+		m.WorldPivot = eye
+		m:ScaleTo(m:GetScale() * {K})
 	end
 end
 return "ok " .. string.format("%.4f", vm.fitError)'''

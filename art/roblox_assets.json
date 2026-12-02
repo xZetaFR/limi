@@ -90,5 +90,12 @@
   "assetId": "89782202480214",
   "moderation": "Approved",
   "operationId": "9ab20d4b-a203-481d-b55c-f6a4da8f3fb4"
+ },
+ "meshes/LIMI_HandsV5.glb": {
+  "assetId": "108871185817889",
+  "moderation": "Approved",
+  "operationId": "2b7f755b-4d69-4659-a673-e850fdbaac5e",
+  "note": "Gate 02D : mains riggées (2 mains + manches, texture LIMI_HandSkin embarquée). Un seul asset, 3 révisions : r1 squelettes fusionnés à l'import (os de mêmes noms), r2 os suffixés _R/_L, r3 normales des manches corrigées (finale). Texture importée : rbxassetid lu par tools/setup_photo_assets.lua.",
+  "revision": 3
  }
 }

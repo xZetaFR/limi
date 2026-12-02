@@ -62,6 +62,12 @@ function Controller.Start(overrides: any?)
 			l.AnchorPoint = Vector2.new(c[1], c[2])
 			l.Position = UDim2.fromScale(c[1], c[2])
 			l.Size = if horiz then UDim2.new(0.1, 0, 0, 2) else UDim2.new(0, 2, 0.1, 0)
+			-- liseré sombre très fin : coins lisibles sur fonds clairs comme sombres
+			local ls = Instance.new("UIStroke")
+			ls.Color = Color3.fromRGB(28, 26, 24)
+			ls.Transparency = 0.62
+			ls.Thickness = 1
+			ls.Parent = l
 			l.Parent = finder
 		end
 	end
@@ -77,20 +83,33 @@ function Controller.Start(overrides: any?)
 	flash.BackgroundTransparency = 1
 	flash.ZIndex = 10
 	flash.Parent = gui
+	-- aide et messages : petite pastille sombre translucide (lisible sur fond clair ou
+	-- sombre), texte ivoire ; discrète, en bas de l'écran
+	local PILL = 0.62 -- transparence du fond de la pastille
 	local hint = Instance.new("TextLabel")
 	hint.AnchorPoint = Vector2.new(0.5, 1)
-	hint.Position = UDim2.new(0.5, 0, 1, -16)
-	hint.Size = UDim2.new(0.8, 0, 0, 18)
-	hint.BackgroundTransparency = 1
-	hint.TextColor3 = Color3.fromRGB(240, 236, 226)
-	hint.TextTransparency = 0.35
-	hint.TextStrokeTransparency = 0.8
+	hint.Position = UDim2.new(0.5, 0, 1, -14)
+	hint.Size = UDim2.new(0, 0, 0, 22)
+	hint.AutomaticSize = Enum.AutomaticSize.X
+	hint.BackgroundColor3 = Color3.fromRGB(26, 24, 22)
+	hint.BackgroundTransparency = PILL
+	hint.BorderSizePixel = 0
+	hint.TextColor3 = Color3.fromRGB(244, 240, 230)
+	hint.TextTransparency = 0.08
+	hint.TextStrokeTransparency = 1
 	hint.FontFace = Font.fromEnum(Enum.Font.Gotham)
 	hint.TextSize = 13
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = hint
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 11), UDim.new(0, 11)
+	pad.Parent = hint
 	hint.Parent = gui
 	local toast = hint:Clone()
-	toast.Position = UDim2.new(0.5, 0, 1, -38)
+	toast.Position = UDim2.new(0.5, 0, 1, -42)
 	toast.TextTransparency = 1
+	toast.BackgroundTransparency = 1
 	toast.Parent = gui
 
 	-- sons originaux (ids fournis par la configuration)
@@ -121,13 +140,15 @@ function Controller.Start(overrides: any?)
 			return
 		end
 		toast.Text = msg
-		toast.TextTransparency = 0.25
-		TweenService:Create(toast, TweenInfo.new(1.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.4), { TextTransparency = 1 }):Play()
+		toast.TextTransparency = 0.05
+		toast.BackgroundTransparency = PILL
+		TweenService:Create(toast, TweenInfo.new(1.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.4), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
 	end
 	local function setState(s: string)
 		state = s
 		vm:setState(if s == "Capturing" then "Shutter" elseif s == "Ejecting" then "Eject" else s)
 		hint.Text = LABELS[s] or ""
+		hint.Visible = hint.Text ~= ""
 		finder.Visible = s == "Aim"
 		TweenService:Create(dim, TweenInfo.new(0.2), { BackgroundTransparency = if s == "Aim" then 0.85 else 1 }):Play()
 		plr:SetAttribute("PhotoState", s)

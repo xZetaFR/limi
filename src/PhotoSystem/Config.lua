@@ -57,6 +57,7 @@ local Config = {
 	Demo = { AllowReset = false }, -- remote de reset de démo : désactivée par défaut
 	Viewmodel = {
 		Scale = 1 / 28, -- 1 cm Blender = 1 stud à l'import → 1:28 (1 stud ≈ 28 cm)
+		Hands = "Rigged", -- "Rigged" (mains riggées, Gate 02D) | "Capsules" (secours v4)
 	},
 	Sounds = {} :: { [string]: string }, -- Shutter, Eject, Paper, Place, Rustle, Portal
 	Destinations = {} :: { [string]: () -> CFrame? }, -- optionnel ; sinon tag Arrival
