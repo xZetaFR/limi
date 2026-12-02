@@ -217,7 +217,23 @@ function Placement:update()
 			-- volume au-dessus du sol libre
 			local h = self.dims.h
 			local test = CFrame.new(ground + Vector3.new(0, h / 2 + 0.3, 0)) * cf.Rotation
-			local blocker = overlapping(test, Vector3.new(self.dims.w - 0.5, h - 0.8, 0.3), self.ignore)
+			-- géométrie réelle (sonde temporaire) : pas de faux obstacle sous une arche
+			if not self.probe then
+				local pr = Instance.new("Part")
+				pr.Name = "PhotoPlacementProbe"
+				pr.Anchored, pr.CanCollide, pr.CanQuery, pr.CanTouch = true, false, false, false
+				pr.Transparency = 1
+				pr.Parent = workspace
+				self.probe = pr
+				table.insert(self.ignore, pr)
+			end
+			self.probe.Size = Vector3.new(self.dims.w - 0.5, h - 0.8, 0.3)
+			self.probe.CFrame = test
+			local op = OverlapParams.new()
+			op.FilterType = Enum.RaycastFilterType.Exclude
+			op.FilterDescendantsInstances = self.ignore
+			op.RespectCanCollide = true
+			local blocker = workspace:GetPartsInPart(self.probe, op)[1]
 			self.reason = if blocker then blocker:GetFullName() else nil
 			valid = blocker == nil
 		end
@@ -230,6 +246,9 @@ function Placement:update()
 end
 
 function Placement:destroy()
+	if self.probe then
+		self.probe:Destroy()
+	end
 	self.ghost:Destroy()
 end
 

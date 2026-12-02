@@ -1,9 +1,16 @@
 # Statut — 2026-12-02
-**Direction actuelle** : produit = système photographique instantané commercialisable ([PHOTO-SYSTEM-DEMO.md](PHOTO-SYSTEM-DEMO.md), [GATE-02-BRIEF.md](GATE-02-BRIEF.md)) ; la galerie sert de démonstration. Plus de jeu complet.
+**Direction actuelle** : produit = système photographique instantané commercialisable ([PHOTO-SYSTEM-DEMO.md](PHOTO-SYSTEM-DEMO.md), [GATE-02B-BRIEF.md](GATE-02B-BRIEF.md)) ; la galerie sert de démonstration.
 
+**Gate 02B** (Product Polish) livré en branche `feat/gate-02b-product-polish`, **en attente de revue**. Rapport : [reports/GATE-02B.md](reports/GATE-02B.md). Vidéo réelle avec son, jouée uniquement avec les entrées du joueur : `art/captures/gate-02b/manual_run.mp4`.
+- Fait : appareil v3 (Blender) et mains articulées ; 6 sons intégrés (Approved) ; matérialisation progressive ; UI sans identifiants ; portail = intérieur du tableau avec vue 3D en direct (parallaxe) ; cour végétalisée et tableau re-rendu ; intégrité serveur (TTL, plafonds, débit, re-classification, appuis, collisions, quotas, traversée autorisée par le serveur) ; 15 attaques rejetées ; 10 cycles sans fuite ; parcours complet sans téléportation ni API.
+- Écarts : touche Page préc./suiv. ajoutée pour incliner la vue (accessibilité de démo) ; vidéo en 4 segments enchaînés (limite d'outil ≈ 30 s).
+- Non testé : expérience publiée privée, 2 clients, expiration TTL réelle, départ d'un joueur, coût de la vue en direct fenêtre au premier plan.
+- Limites : captures locales au client (pas de partage d'image en multijoueur) ; vue de portail non optiquement exacte.
+- Non commencé : Gate 03. Ne pas démarrer sans accord.
+
+## Historique Gate 02
 **Gate 02** livré en branche `feat/gate-02-photo-system`, **en attente de revue**. Rapport : [reports/GATE-02.md](reports/GATE-02.md). Vidéo réelle : `art/captures/gate-02/demo_parcours.mp4`.
 - Fait : CaptureService prouvé (affichage écran, objet tenu, objet posé) ; appareil Blender original et viewmodel ; machine d'états complète ; classification par contenu visible (client et serveur) ; fragment escalier posé et traversé ; photo ordinaire solide ; tableau-portail traversé vers la cour `Courtyard01` ; reset, 10 cycles sans fuite ; 59,8 FPS (fenêtre au premier plan).
-- En attente : sons originaux générés mais non téléversés (dossier `art/audio` à autoriser dans les permissions MCP).
 - Points faibles : bras du viewmodel, portail non optique (image capturée + déplacement), captures locales.
 - Non commencé : Gate 03 (packaging, import en place vierge, multijoueur). Ne pas démarrer sans accord.
 

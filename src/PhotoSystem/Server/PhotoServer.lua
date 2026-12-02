@@ -132,6 +132,8 @@ local function blocked(parts: { BasePart }, exclude: { Instance }, minY: number?
 	op.FilterType = Enum.RaycastFilterType.Exclude
 	op.FilterDescendantsInstances = exclude
 	op.RespectCanCollide = true
+	local anyHit = false
+	local firstHit: string? = nil
 	for _, p in parts do
 		if p.CanCollide then
 			local hits: { BasePart }
@@ -141,22 +143,34 @@ local function blocked(parts: { BasePart }, exclude: { Instance }, minY: number?
 				if h <= 0.05 then
 					continue
 				end
-				hits = workspace:GetPartBoundsInBox(p.CFrame * CFrame.new(0, (p.Size.Y - h) / 2, 0), Vector3.new(p.Size.X, h, math.max(p.Size.Z, 0.1)), op)
+				-- portion hors-sol testée sur sa géométrie réelle (copie temporaire rognée) :
+				-- une boîte englobante bloquerait à tort sous une arche
+				local probe = Instance.new("Part")
+				probe.Anchored = true
+				probe.CanCollide = false
+				probe.CanQuery = false
+				probe.Transparency = 1
+				probe.Size = Vector3.new(p.Size.X, h, math.max(p.Size.Z, 0.1))
+				probe.CFrame = p.CFrame * CFrame.new(0, (p.Size.Y - h) / 2, 0)
+				probe.Parent = p.Parent
+				hits = workspace:GetPartsInPart(probe, op)
+				probe:Destroy()
 			else
 				hits = workspace:GetPartsInPart(p, op)
 			end
 			for _, h in hits do
 				local model = h:FindFirstAncestorOfClass("Model")
 				if model and Players:GetPlayerFromCharacter(model) then
-					return true, "joueur"
+					return true, "joueur" -- prioritaire : un joueur occupe le volume
 				end
 			end
-			if #hits > 0 then
-				return true, "collision"
+			if #hits > 0 and not anyHit then
+				anyHit = true
+				firstHit = p.Name .. "→" .. hits[1]:GetFullName()
 			end
 		end
 	end
-	return false, nil
+	return anyHit, if anyHit then "collision:" .. tostring(firstHit) else nil
 end
 
 -- appuis d'un fragment : rayons verticaux aux 4 coins de l'emprise, un appui à chaque extrémité
@@ -441,6 +455,15 @@ function PhotoServer.Start(cfg: any)
 		end
 	end
 
+	-- compteurs publiés (diagnostic / tests) sur le dossier des remotes
+	task.spawn(function()
+		while true do
+			local st = PhotoServer.Stats()
+			R:SetAttribute("PendingCaptures", st.captures)
+			R:SetAttribute("Placed", st.placed)
+			task.wait(0.5)
+		end
+	end)
 	-- nettoyage : expiration périodique, départ des joueurs
 	task.spawn(function()
 		while true do
