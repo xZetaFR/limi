@@ -94,7 +94,7 @@ time.sleep(3.5)
 R["8_respawn_with_photo"] = f"avant={before} après={srv(STATS)} état=" + cli('return tostring(game.Players.LocalPlayer:GetAttribute("PhotoState"))')
 R["console_tail"] = text("get_console_output", {})[-1200:]
 print(text("start_stop_play", {"is_start": False}))
-out = pathlib.Path("art/captures/gate-02b")
+out = pathlib.Path(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--out=")), "art/captures/gate-02b"))
 out.mkdir(parents=True, exist_ok=True)
 (out / "security.json").write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
 print(json.dumps(R, indent=1, ensure_ascii=False))

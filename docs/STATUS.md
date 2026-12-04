@@ -1,6 +1,13 @@
 # Statut — 2026-12-02
 **Direction actuelle** : produit = système photographique instantané commercialisable ([PHOTO-SYSTEM-DEMO.md](PHOTO-SYSTEM-DEMO.md), [GATE-02B-BRIEF.md](GATE-02B-BRIEF.md)) ; la galerie sert de démonstration.
 
+**Gate 02E** (expérience photographique continue) livrée en branche `feat/gate-02e-seamless-experience`, **en attente de revue**. Rapport : [reports/GATE-02E.md](reports/GATE-02E.md). Place Roblox **version 50**. Vidéos : `art/captures/gate-02e/run/parcours_complet.mp4`, `portail/traversees_7_cas.mp4`, `portail/comparaison_avant_apres_ralenti.mp4`.
+- Fait : passage permanent (viaduc) au-dessus de la fosse ; portail = fenêtre optique exacte (projection décentrée) + franchissement dans la même image (position, regard, vitesse, hauteur conservés) validé par le serveur, garde des destinations ; éclairage de la vue étalonné sur la vraie cour ; traversée silencieuse + acoustique pierre ↔ plein air ; 7 cas de traversée réussis ; sécurité conservée ; 60 FPS ; nouveau parcours aux vraies commandes.
+- Mesure : saut d'image au franchissement ×72 → ×10 (reste : ombres absentes de la vue, limite API).
+- En attente de décision : corrections des mains P1–P7 (planche `art/captures/gate-02e/mains/`), ambiances sonores (téléversement).
+- Non commencé : Gate 03. Ne pas démarrer sans accord.
+
+## Historique Gate 02D
 **Gate 02D** (viewmodel FPS) livrée en branche `feat/gate-02d-viewmodel-polish`, **en attente de validation finale**. Rapport : [reports/GATE-02D.md](reports/GATE-02D.md). Place Roblox **version 42**. Vidéo 60 FPS : `art/captures/gate-02d/play/manual_run.mp4`.
 - Fait : mains riggées (Blender, 18 os/main, texture de détails ongles/plis, peau mate) téléversées (asset 108871185817889, révision 3) et intégrées (`ViewmodelRigged.lua`, poses générées `HandPoses.lua`) ; animations à ressorts (poids, idle, pression, éjection, atteinte, saisie du coin, transport, lâcher, retour — plus de pince dans le vide) ; tirage calculé depuis la main (écart mesuré 0) ; indications lisibles (pastille translucide) ; parcours réel rejoué ; 60 FPS inchangés.
 - Secours : mains en capsules v4 via `Config.Viewmodel.Hands = "Capsules"` (tag `viewmodel-v4-capsules`).

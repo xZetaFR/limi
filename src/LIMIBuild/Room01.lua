@@ -68,6 +68,11 @@ local D = {
 	-- (Gate 01C) : 9,3 à ~11 studs avec élan → 11 studs était franchissable.
 	LedgeW = 12,
 	LedgeZ1 = 23,
+	-- Gate 02E : passage permanent au-dessus de la fosse (viaduc à arc, tablier au niveau
+	-- des plateformes), décalé vers le tableau-portail ; la démonstration se concentre
+	-- sur la traversée photographique (le fragment escalier reste photographiable)
+	PassageX = -5,
+	PassageW = 5.6,
 }
 Room01.Dimensions = D
 
@@ -102,7 +107,7 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	room.Name = "Room01"
 	room:SetAttribute("RoomId", "01")
 	room:SetAttribute("RoomName", "Galerie des tirages")
-	room:SetAttribute("BuildVersion", "gate01b-v2")
+	room:SetAttribute("BuildVersion", "gate02e-v3")
 	room:SetAttribute("Reference", "art/references/REF-01.png")
 	room:SetAttribute("Envelope", "48x48, voute 41")
 	room:SetAttribute("PitSpan", D.PitZ1 - D.PitZ0)
@@ -335,6 +340,24 @@ function Room01.Build(parent: Instance, origin: CFrame?): Model
 	put(Kit.PhotoPrint(6, 7.5, MaterialLibrary.Prints.Sphere), gallery, "Frame_Plain", 10.5, 2.2, D.Len, "-Z")
 	put(Kit.PlanterWithPlant(), gallery, "Planter", -D.HalfW + D.LedgeW - 2.4, 0, D.PitZ0 + 0.4)
 	put(Kit.Bench(4), gallery, "Bench", -HW + 4, 0, D.PitZ0 + 1.3)
+
+	------------------------------------------------------------------ PASSAGE (Gate 02E)
+	-- Viaduc : un arc plein cintre surbaissé en béton (matériau de la fosse) porte un
+	-- tablier dallé posé exactement au niveau des plateformes (Y 0, aucune marche),
+	-- rives en mosaïque d'eau comme le bord de la fosse, garde-corps de l'escalier.
+	do
+		local passage = folder(arch, "Passage")
+		local px, pw = D.PassageX, D.PassageW
+		local archH = -0.6 - D.PitFloor
+		put(Kit.Arch({ w = pitLen, h = archH, t = pw - 0.2, ow = pitLen - 3.6, spring = archH - (pitLen - 3.6) / 2 - 1.6, finish = "Concrete" }),
+			passage, "Viaduct", px, D.PitFloor, pitMid, "+X")
+		put(Kit.Floor({ w = pw, d = pitLen, tile = pw / 3, jitter = 0.07 }), passage, "Deck", px, 0, pitMid)
+		for side = -1, 1, 2 do
+			local ex = px + side * (pw / 2 + 0.1)
+			put(Kit.TileBand(pitLen, 1.2, 0.2, "TileWater"), passage, "Fascia" .. (if side < 0 then "L" else "R"), ex, -1.2, pitMid, if side < 0 then "-X" else "+X")
+			put(Kit.Railing({ length = pitLen - 0.4, height = 3.2, every = 4 }), passage, "Railing" .. (if side < 0 then "L" else "R"), px + side * (pw / 2 - 0.25), 0, pitMid, "+X")
+		end
+	end
 
 	------------------------------------------------------------------ EXTERIOR (cour, sans accès)
 	put(Kit.Slab(100, 1, 160, "StoneFloor"), exterior, "Ground", -HW - T - 50, -0.2, 24)

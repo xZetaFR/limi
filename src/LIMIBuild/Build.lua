@@ -48,6 +48,8 @@ function Build.Run(preset: string?): string
 	end
 	require(script.Parent.Courtyard01).Build(env, CFrame.new(0, 0, 600))
 	LightingPreset.Apply(preset)
+	-- acoustique de la galerie (voûte de pierre) ; la cour impose « Plain » à la traversée
+	game:GetService("SoundService").AmbientReverb = Enum.ReverbType.StoneRoom
 
 	-- Cadre FPS minimal pour juger l'échelle en Play (aucun gameplay ajouté).
 	StarterPlayer.CameraMode = Enum.CameraMode.LockFirstPerson

@@ -48,7 +48,7 @@ workspace.CurrentCamera.CFrame = CFrame.lookAt(h, Vector3.new({-look[0]}, {look[
 
 def focus():
     subprocess.run(["powershell", "-NoProfile", "-Command",
-                    "$p = Get-Process RobloxStudioBeta | Where-Object { $_.MainWindowTitle } | Select-Object -First 1; "
+                    "$p = Get-Process RobloxStudioBeta | Where-Object { $_.MainWindowTitle -match 'liminal' } | Select-Object -First 1; "
                     "(New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null"], check=False)
     time.sleep(1.0)
 

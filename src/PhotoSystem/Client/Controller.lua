@@ -437,8 +437,12 @@ function Controller.Start(overrides: any?)
 		end
 	end)
 
-	PortalClient.start(cfg, rCross, function()
-		play("Portal")
+	-- traversée silencieuse par défaut (l'immersion vient de la continuité) ; un son
+	-- discret peut être choisi par configuration (Portal.CrossSound = nom de son)
+	PortalClient.start(cfg, rCross, function(status: string?)
+		if status == "pending" and cfg.Portal.CrossSound then
+			play(cfg.Portal.CrossSound)
+		end
 	end)
 
 	plr.CharacterAdded:Connect(function()

@@ -1,0 +1,18 @@
+{
+ "1_aim_toggle": "etat=Ready ecart_prise=0.0000",
+ "2_cancel_during_eject": "etat=Holding ecart_pince=0.0000",
+ "2_after_settle": "etat=Holding ecart_pince=0.0000",
+ "3_shot1_hold": "etat=Holding ecart_pince=0.0000",
+ "3_shot2_hold": "etat=Holding ecart_pince=0.0000",
+ "4_walk_turn_samples": [
+  "etat=Holding ecart_pince=0.0000",
+  "etat=Holding ecart_pince=0.0000",
+  "etat=Holding ecart_pince=0.0000",
+  "etat=Holding ecart_pince=0.0000",
+  "etat=Holding ecart_pince=0.0000",
+  "etat=Holding ecart_pince=0.0000"
+ ],
+ "5_preview_toggle": "etat=Holding ecart_pince=0.0000",
+ "5_after_stow": "etat=Ready ecart_prise=0.0000",
+ "console": ""
+}

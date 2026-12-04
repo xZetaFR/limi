@@ -184,7 +184,10 @@ function VM.new(assets: Folder, cfg: any, parent: Instance?)
 	}
 	root.Parent = parent or workspace.CurrentCamera
 	if not parent then
-		self.conn = RunService.RenderStepped:Connect(function(dt)
+		-- après la caméra Roblox ET la traversée de portail (même image)
+		self.bindName = "PhotoViewmodel" .. tostring(math.random(1e6))
+		self.conn = true
+		RunService:BindToRenderStep(self.bindName, Enum.RenderPriority.Camera.Value + 5, function(dt)
 			self:solve(workspace.CurrentCamera.CFrame, dt)
 		end)
 	end
@@ -273,7 +276,13 @@ function VM:solve(base0: CFrame, dt: number)
 	local hum = (plr and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")) :: Humanoid?
 	local speed = if hum then hum.MoveDirection.Magnitude else 0
 	local bob = CFrame.new(math.sin(t * 7) * 0.007 * speed, -math.abs(math.cos(t * 7)) * 0.009 * speed, 0) * A(0, 0, math.sin(t * 7) * 0.006 * speed)
+	-- seuil d'un portail : l'appareil s'abaisse (geste de franchissement) et ne traverse
+	-- jamais le plan avant l'œil (attribut posé par PortalClient, 0..1)
+	local near = if plr then (plr:GetAttribute("PhotoPortalNear") :: number?) or 0 else 0
+	self.tuck = (self.tuck or 0) + (near - (self.tuck or 0)) * (1 - math.exp(-dt * 10))
+	local tk = self.tuck
 	local base = base0 * bob * CFrame.new(-self.sway.X, self.sway.Y, 0) * A(self.sway.Y * 0.6, self.sway.X * 0.6, 0)
+		* CFrame.new(0, -0.95 * tk, 0.35 * tk) * A(-0.55 * tk, 0, 0)
 	self.lastBase = base
 
 	-- appareil : ressort vers la pose d'état + respiration ; vibration du moteur à l'éjection
@@ -408,8 +417,8 @@ function VM:solve(base0: CFrame, dt: number)
 end
 
 function VM:destroy()
-	if self.conn then
-		self.conn:Disconnect()
+	if self.bindName then
+		RunService:UnbindFromRenderStep(self.bindName)
 	end
 	self.root:Destroy()
 end

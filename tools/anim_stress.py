@@ -13,7 +13,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from studio_mcp import Studio  # noqa: E402
 
-OUT = pathlib.Path("art/captures/gate-02d/play")
+OUT = pathlib.Path(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--out=")), "art/captures/gate-02d/play"))
 OUT.mkdir(parents=True, exist_ok=True)
 st = Studio()
 R = {}

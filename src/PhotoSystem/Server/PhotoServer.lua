@@ -14,8 +14,12 @@
 --    collisions sur la géométrie réelle INCLUANT les personnages (pose refusée si un
 --    joueur occupe le volume), quotas par propriétaire + plafond global.
 --  * Clonage : copie d'un modèle tagué présent dans Workspace, scripts retirés.
---  * Portail : la traversée est demandée par le client puis VALIDÉE et EXÉCUTÉE par le
---    serveur (proximité du plan, ouverture, sens, destination résolue, délai).
+--  * Portail (Gate 02E) : pour une traversée sans rupture, le client transpose son
+--    personnage DANS L'IMAGE où l'œil franchit le seuil, puis demande la VALIDATION au
+--    serveur (proximité du plan, ouverture, sens, destination résolue, délai, cohérence
+--    des positions annoncées avec la position répliquée). Refus → le client revient à sa
+--    pose d'avant. Garde serveur : un joueur présent dans une destination sans traversée
+--    validée récente est renvoyé à sa dernière position sûre.
 --  * Reset : par propriétaire uniquement, remote absente sauf Demo.AllowReset.
 
 local CollectionService = game:GetService("CollectionService")
@@ -37,6 +41,9 @@ local placedAll: { Instance } = {}
 local lastCall: { [Player]: { [string]: number } } = {}
 local busy: { [Player]: boolean } = {}
 local lastCross: { [Player]: number } = {}
+local approved: { [Player]: { dest: string, t: number } } = {}
+local safePos: { [Player]: CFrame } = {}
+local unseenSince: { [Player]: number } = {}
 
 local function rateOk(cfg: any, plr: Player, name: string): boolean
 	local t = os.clock()
@@ -397,8 +404,8 @@ function PhotoServer.Start(cfg: any)
 		end)
 	end
 
-	-- 4) TRAVERSÉE DE PORTAIL (validée et exécutée par le serveur)
-	remote("Cross").OnServerInvoke = function(plr: Player, portal: any, claimed: any)
+	-- 4) TRAVERSÉE DE PORTAIL : validation (le client s'est déjà transposé, cf. en-tête)
+	remote("Cross").OnServerInvoke = function(plr: Player, portal: any, claimedPre: any, claimedPost: any)
 		return guard(cfg, plr, "Cross", function()
 			if typeof(portal) ~= "Instance" or not portal:IsA("Model") or portal.Parent ~= placed or portal:GetAttribute("Kind") ~= "Portal" then
 				return { ok = false, err = "portail" }
@@ -412,37 +419,90 @@ function PhotoServer.Start(cfg: any)
 			local imgW = portal:GetAttribute("ImgW") :: number?
 			local imgH = portal:GetAttribute("ImgH") :: number?
 			local openingPart = portal:FindFirstChild("Opening") :: BasePart?
-			local arrival = arrivalFor(cfg, portal:GetAttribute("DestinationId") :: string?)
+			local destId = portal:GetAttribute("DestinationId") :: string?
+			local arrival = arrivalFor(cfg, destId)
 			if not (root and imgW and imgH and openingPart and arrival) then
 				return { ok = false, err = "état" }
 			end
-			local opening = openingPart.CFrame -- regard = sens de traversée
-			-- position de détection fournie par le client, bornée par la position répliquée
-			-- (la réplication est en retard sur un joueur qui marche)
-			local at = root.Position
-			if typeof(claimed) == "Vector3" and Shared.finite(claimed.X) and Shared.finite(claimed.Y) and Shared.finite(claimed.Z) then
-				if (claimed - root.Position).Magnitude > 6 then
-					return { ok = false, err = "position" }
-				end
-				at = claimed
+			local function vec(v: any): boolean
+				return typeof(v) == "Vector3" and Shared.finite(v.X) and Shared.finite(v.Y) and Shared.finite(v.Z)
 			end
-			local l = opening:PointToObjectSpace(at)
+			if not (vec(claimedPre) and vec(claimedPost)) then
+				return { ok = false, err = "position" }
+			end
+			local opening = openingPart.CFrame
+			-- même transformation que le client (bas de l'ouverture ↔ sol sous l'arrivée)
+			local M = (arrival.CFrame * CFrame.new(0, -3, 0)) * (opening * CFrame.new(0, -openingPart.Size.Y / 2, 0)):Inverse()
+			-- l'arrivée annoncée doit être l'image exacte du départ annoncé…
+			if ((M * claimedPre) - claimedPost).Magnitude > 2 then
+				return { ok = false, err = "position" }
+			end
+			-- … et la position répliquée doit correspondre à l'une des deux (la réplication
+			-- peut précéder ou suivre la requête)
+			-- (tolérance : la position répliquée est en retard d'environ 0,3 s sur un joueur rapide)
+			if math.min((claimedPre - root.Position).Magnitude, (claimedPost - root.Position).Magnitude) > 10 then
+				return { ok = false, err = "position" }
+			end
+			local l = opening:PointToObjectSpace(claimedPre)
 			local inside = math.abs(l.X) < imgW / 2 + 0.5 and l.Y > -imgH / 2 - 1 and l.Y < imgH / 2 + 1
 			local near = math.abs(l.Z) < cfg.Portal.CrossTolerance
-			local vel = root.AssemblyLinearVelocity
-			local forward = vel:Dot(opening.LookVector) > -0.5 or l.Z < 0
-			if not (inside and near and forward) then
+			if not (inside and near) then
 				return { ok = false, err = "hors ouverture" }
 			end
 			lastCross[plr] = now
-			local rel = opening:ToObjectSpace(root.CFrame)
-			local delta = arrival.CFrame.Rotation * opening.Rotation:Inverse()
-			local newCF = arrival.CFrame * CFrame.new(math.clamp(rel.X, -1.5, 1.5), 0, -0.6) * rel.Rotation
-			char:PivotTo(newCF)
-			root.AssemblyLinearVelocity = delta:VectorToWorldSpace(vel)
-			return { ok = true, delta = delta }
+			approved[plr] = { dest = destId :: string, t = now }
+			return { ok = true }
 		end)
 	end
+
+	-- garde serveur : pas de présence dans une destination sans traversée validée
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			-- outil de recette uniquement (attribut posé côté serveur, jamais par un client)
+			if workspace:GetAttribute("PhotoDevNoGuard") == true then
+				continue
+			end
+			for _, plr in Players:GetPlayers() do
+				local char = plr.Character
+				local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if not root then
+					continue
+				end
+				local inDest: string? = nil
+				for _, a in CollectionService:GetTagged(cfg.Tags.Arrival) do
+					local m = a:FindFirstAncestorWhichIsA("Model")
+					if m and a:GetAttribute("DestinationId") then
+						local cf, size = m:GetBoundingBox()
+						local l = cf:PointToObjectSpace(root.Position)
+						if math.abs(l.X) < size.X / 2 and math.abs(l.Z) < size.Z / 2 and l.Y > -size.Y / 2 - 5 and l.Y < size.Y / 2 + 20 then
+							inDest = a:GetAttribute("DestinationId")
+						end
+					end
+				end
+				local ap = approved[plr]
+				if inDest then
+					if not (ap and ap.dest == inDest) then
+						-- délai de grâce : la requête de validation peut arriver juste après
+						unseenSince[plr] = unseenSince[plr] or os.clock()
+						if os.clock() - (unseenSince[plr] :: number) > 1.5 and safePos[plr] then
+							-- entrée non validée : retour à la dernière position sûre
+							char:PivotTo(safePos[plr] :: CFrame)
+							unseenSince[plr] = nil
+						end
+					else
+						unseenSince[plr] = nil
+					end
+				elseif not (ap and os.clock() - ap.t < 4) then
+					-- hors destination (et pas juste après une traversée validée : la position
+					-- répliquée peut encore être celle d'avant le seuil)
+					approved[plr] = nil
+					unseenSince[plr] = nil
+					safePos[plr] = root.CFrame
+				end
+			end
+		end
+	end)
 
 	-- 5) RESET de démonstration (propriétaire uniquement ; remote créée seulement si autorisée)
 	if cfg.Demo.AllowReset then
@@ -486,6 +546,9 @@ function PhotoServer.Start(cfg: any)
 		lastCall[plr] = nil
 		busy[plr] = nil
 		lastCross[plr] = nil
+		approved[plr] = nil
+		safePos[plr] = nil
+		unseenSince[plr] = nil
 	end)
 end
 

@@ -1,0 +1,21 @@
+{
+ "spawn": [
+  14.037682084430385,
+  -14.998870305480263,
+  [
+   -2.62,
+   4.63,
+   9.53
+  ]
+ ],
+ "1_after_passage": [
+  -5.38,
+  4.43,
+  39.77
+ ],
+ "2_portal_shot": "Holding kind=Portal err=nil visible=1",
+ "3_after_place": "Ready kind=Portal err=nil",
+ "3_cross_log": "eye=0.097 vel=16.00 t=650.355",
+ "3_after_cross": "monde z=616.6",
+ "console": ""
+}

@@ -52,6 +52,10 @@ local Config = {
 		Cooldown = 1.5,
 		LiveView = true, -- aperçu 3D local de la destination (ViewportFrame) dans l'ouverture
 		CrossTolerance = 4, -- studs : distance max du centre du joueur au plan (validation serveur)
+		CrossSound = nil :: string?, -- aucun son de traversée par défaut (Gate 02E)
+		-- éclairage de la vue (à étalonner par lieu : tools/portal_calib.py) : Ambient,
+		-- LightColor, GroundGain (Vector3), SkyZenith, SkyHorizon, Steep (0..1)
+		ViewLight = nil :: { [string]: any }?,
 	},
 	RateLimit = { Capture = 0.7, Place = 0.25, Discard = 0.1, Cross = 0.5, Reset = 2 }, -- s entre appels
 	Demo = { AllowReset = false }, -- remote de reset de démo : désactivée par défaut

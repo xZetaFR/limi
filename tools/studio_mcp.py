@@ -40,7 +40,9 @@ class Studio:
         for _ in range(20):
             studios = json.loads(self._text("list_roblox_studios", {}) or "{}").get("studios", [])
             if studios:
-                self.sid = studios[0]["id"]
+                # l'instance qui a une place ouverte (une fenêtre d'accueil Studio peut coexister)
+                withPlace = [x for x in studios if x.get("placeId")]
+                self.sid = (withPlace or studios)[0]["id"]
                 break
             time.sleep(1)
         if not self.sid:

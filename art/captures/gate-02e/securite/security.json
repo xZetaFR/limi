@@ -1,0 +1,18 @@
+{
+ "1_spam_10_captures": "true:nil false:débit false:débit false:débit false:débit false:débit false:débit false:débit false:débit false:débit",
+ "2_nan_cframe": "false:format",
+ "2_fov_out_of_bounds": "false:valeurs",
+ "2_far_camera_pose": "false:pose",
+ "3_replay": "1re=true:nil rejeu=false:capture",
+ "3_discard_then_place": "discard=true:nil place=false:capture",
+ "4_place_nan": "false:pose",
+ "4_place_inside_player": "false:joueur",
+ "4_place_out_of_range": "false:distance",
+ "5_floating_fragment": "kind=Fragment place=false:appuis",
+ "6_cross_fake_portal": "false:portail",
+ "6_cross_far_claim": "false:portail",
+ "7_after_30_captures_stats": "captures=2 placed=1",
+ "7_instances": "824",
+ "8_respawn_with_photo": "avant=captures=2 placed=1 après=captures=1 placed=1 état=Ready",
+ "console_tail": ""
+}

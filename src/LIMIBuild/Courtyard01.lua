@@ -29,6 +29,7 @@ function Courtyard01.Build(parent: Instance, origin: CFrame): Model
 	local model = Instance.new("Model")
 	model.Name = "Courtyard01"
 	model:SetAttribute("DestinationId", Courtyard01.Id)
+	model:SetAttribute("AmbientReverb", "Plain") -- plein air : la réverbération de la galerie s'éteint (Gate 02E)
 	model.Parent = parent
 	parent = model
 

@@ -1,20 +1,40 @@
 --!strict
--- PhotoSystem — portails côté client (Gate 02B).
--- 1) Traversée : le client DÉTECTE le passage du plan de l'ouverture (avant → arrière,
---    dans l'ouverture) puis DEMANDE au serveur, qui valide et déplace le personnage.
---    Le client ne fait que réaligner la caméra (rotation relative renvoyée).
--- 2) Vue : si Portal.LiveView, l'ouverture affiche un aperçu 3D local de la vraie
---    destination (ViewportFrame + WorldModel, copie locale du modèle de destination),
---    caméra recalée sur l'œil du joueur → parallaxe. Projection non décentrée et
---    éclairage du ViewportFrame (sans ombres) : ce n'est pas une fenêtre optique exacte.
---    Sinon : recadrage de la vraie photo (intérieur du tableau) — fait par le contrôleur.
+-- PhotoSystem — portails côté client (Gate 02E : traversée continue).
+--
+-- 1) VUE = FENÊTRE OPTIQUE. La destination est rendue par un ViewportFrame (copie locale
+--    du modèle de destination) avec une caméra PERPENDICULAIRE au plan de l'ouverture,
+--    placée à l'œil transposé (même transformation que la traversée). Le cadrage décentré
+--    (frustum « off-axis ») d'une vraie fenêtre est obtenu en décalant le ViewportFrame
+--    dans la SurfaceGui : la projection d'un plan par une caméra perpendiculaire est
+--    affine, donc l'image posée sur le plan est exacte quelle que soit la position de l'œil.
+--    La SurfaceGui est portée par un plan-support local qui ne couvre que la partie de
+--    l'ouverture réellement visible à l'écran, avec une densité de pixels adaptée :
+--    l'image reste nette jusqu'au seuil.
+-- 2) TRAVERSÉE LOCALE, MÊME IMAGE. Quand l'ŒIL (pas le centre du corps) atteint le plan,
+--    le personnage, la caméra et la vitesse sont transposés dans la même image (après la
+--    caméra Roblox, avant le rendu) : position, orientation, vitesse et hauteur conservées,
+--    aucune image intermédiaire. Le serveur VALIDE ensuite (géométrie, délai, débit) ; en cas
+--    de refus, retour exact à la pose d'avant. Une surveillance serveur renvoie en arrière
+--    tout joueur entré dans une destination sans traversée validée.
+-- 3) Le viewmodel s'abaisse à l'approche du seuil (geste naturel de franchissement) :
+--    l'appareil ne traverse jamais le plan avant l'œil.
+-- 4) Ambiance : la réverbération de l'espace courant suit le joueur (attribut
+--    AmbientReverb des modèles de destination / de la salle de départ). Aucun son de
+--    traversée par défaut (Portal.CrossSound).
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 
 local PortalClient = {}
+PortalClient.groundGain = nil :: Vector3? -- fixé par start() depuis cfg.Portal.ViewLight.GroundGain
+
+local TRIGGER = 0.12 -- studs : l'œil franchit le seuil (plan de l'ouverture) à cette distance
+local TUCK_FAR, TUCK_NEAR = 2.2, 0.9 -- abaissement du viewmodel entre ces distances
+local TARGET_PX = 1100 -- résolution visée (pixels) sur le plus grand côté visible
+local MAX_VP_PX = 2600
 
 local function destinationModel(id: string): Model?
 	for _, d in workspace:GetDescendants() do
@@ -34,47 +54,72 @@ local function arrivalFor(cfg: any, id: string): BasePart?
 	return nil
 end
 
--- vue 3D locale dans l'ouverture
-local views: { [Instance]: { vp: ViewportFrame, cam: Camera, opening: BasePart, arrival: BasePart } } = {}
+-- transformation rigide « côté portail → côté destination » (bas de l'ouverture ↔ sol
+-- sous l'arrivée) ; la même sert à la vue et à la traversée
+local function mapping(opening: BasePart, arrival: BasePart): CFrame
+	local base = opening.CFrame * CFrame.new(0, -opening.Size.Y / 2, 0)
+	local arrivalBase = arrival.CFrame * CFrame.new(0, -3, 0)
+	return arrivalBase * base:Inverse()
+end
+PortalClient.mapping = mapping
+
+type View = {
+	portal: Model, opening: BasePart, arrival: BasePart, dest: Model,
+	proxy: Part, gui: SurfaceGui, sky: Frame, grad: UIGradient, vp: ViewportFrame, cam: Camera,
+	flats: { { part: BasePart, color: Color3, lawn: boolean } }, gain: Vector3?,
+}
+local views: { [Instance]: View } = {}
 local worldCache: { [string]: Model } = {}
 
-local function attachView(cfg: any, portal: Model)
-	if views[portal] then
-		return
+local cfg_steep: number? = nil
+local SKY_ZENITH = Color3.fromRGB(46, 112, 205)
+local SKY_HORIZON = Color3.fromRGB(176, 212, 236)
+
+local function attachView(cfg: any, portal: Model): View?
+	local v = views[portal]
+	if v then
+		return v
 	end
 	local opening = portal:FindFirstChild("Opening") :: BasePart?
 	local id = portal:GetAttribute("DestinationId") :: string?
 	if not (opening and id) then
-		return
+		return nil
 	end
 	local dest = destinationModel(id)
 	local arrival = arrivalFor(cfg, id)
 	if not (dest and arrival) then
-		return
+		return nil
 	end
+	local proxy = Instance.new("Part")
+	proxy.Name = "PortalViewPlane"
+	proxy.Anchored, proxy.CanCollide, proxy.CanQuery, proxy.CanTouch, proxy.CastShadow = true, false, false, false, false
+	proxy.Transparency = 1
+	proxy.Size = Vector3.new(1, 1, 0.01)
+	proxy.Parent = workspace.CurrentCamera
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "PortalView"
 	gui.Face = Enum.NormalId.Back
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 60
+	gui.PixelsPerStud = 50
 	gui.LightInfluence = 0
-	gui.Adornee = opening
-	gui.ZOffset = 1
-	-- ciel (dégradé) derrière la vue 3D : le ViewportFrame ne rend pas le Sky
+	gui.Adornee = proxy
+	gui.ClipsDescendants = true
+	-- ciel (dégradé recalculé selon le cadrage : horizon à la hauteur de l'œil)
 	local sky = Instance.new("Frame")
-	sky.Size = UDim2.fromScale(1, 1)
 	sky.BorderSizePixel = 0
 	sky.BackgroundColor3 = Color3.new(1, 1, 1)
 	local grad = Instance.new("UIGradient")
 	grad.Rotation = 90
-	grad.Color = ColorSequence.new(Color3.fromRGB(64, 128, 206), Color3.fromRGB(196, 222, 238))
 	grad.Parent = sky
 	sky.Parent = gui
 	local vp = Instance.new("ViewportFrame")
 	vp.Size = UDim2.fromScale(1, 1)
 	vp.BackgroundTransparency = 1
-	vp.Ambient = Color3.fromRGB(150, 140, 128)
-	vp.LightColor = Color3.fromRGB(255, 238, 214)
+	-- éclairage du ViewportFrame calé sur la vraie cour (soleil chaud, ombres absentes :
+	-- limite de l'API) ; cf. docs/reports/GATE-02E.md
+	local L = cfg.Portal.ViewLight or {}
+	vp.Ambient = L.Ambient or Color3.fromRGB(178, 170, 160)
+	vp.LightColor = L.LightColor or Color3.fromRGB(255, 244, 226)
 	vp.LightDirection = -Lighting:GetSunDirection()
 	vp.Parent = sky
 	local world = Instance.new("WorldModel")
@@ -82,90 +127,270 @@ local function attachView(cfg: any, portal: Model)
 	local copy = worldCache[id]
 	if not copy then
 		copy = dest:Clone()
+		for _, d in (copy :: Model):GetDescendants() do
+			if d:IsA("BaseScript") then
+				d:Destroy()
+			end
+		end
 		worldCache[id] = copy
 	end
-	local c = (copy :: Model):Clone()
-	for _, d in c:GetDescendants() do
-		if d:IsA("BaseScript") then
-			d:Destroy()
+	local inst = (copy :: Model):Clone()
+	inst.Parent = world
+	-- surfaces horizontales minces (sol, dalles) : leur couleur d'origine, pour la
+	-- compensation d'albédo de la vue (lumière du ciel absente du ViewportFrame)
+	local flats = {}
+	for _, d in inst:GetDescendants() do
+		if d:IsA("BasePart") and math.abs(d.CFrame.UpVector.Y) > 0.9 and d.Size.Y < 2.5 and d.Size.X * d.Size.Z > 4 then
+			local lawn = d.Material == Enum.Material.Grass or d.Material == Enum.Material.LeafyGrass
+			table.insert(flats, { part = d, color = d.Color, lawn = lawn })
 		end
 	end
-	c.Parent = world
 	local cam = Instance.new("Camera")
 	cam.Parent = vp
 	vp.CurrentCamera = cam
-	-- un ViewportFrame ne s'affiche pas dans une SurfaceGui parentée à une pièce du
-	-- Workspace (constaté en Play) : SurfaceGui placée dans la PlayerGui + Adornee
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	v = { portal = portal, opening = opening, arrival = arrival, dest = dest, proxy = proxy, gui = gui, sky = sky, grad = grad, vp = vp, cam = cam, flats = flats, gain = nil }
+	views[portal] = v
 	portal.Destroying:Connect(function()
 		gui:Destroy()
+		proxy:Destroy()
+		views[portal] = nil
 	end)
-	views[portal] = { vp = vp, cam = cam, opening = opening, arrival = arrival }
+	return v
 end
 
-local function updateViews()
-	local eye = workspace.CurrentCamera.CFrame
-	for portal, v in views do
-		if not portal.Parent or not v.opening.Parent then
-			views[portal] = nil
-			continue
+-- empreinte de l'écran sur le plan de l'ouverture (repère local), bornée à l'ouverture
+local function visibleRegion(o: CFrame, W: number, H: number, cam: Camera): { number }?
+	local vs = cam.ViewportSize
+	local x0, x1, y0, y1 = math.huge, -math.huge, math.huge, -math.huge
+	local escape = false
+	for _, sp in { Vector2.new(0, 0), Vector2.new(vs.X, 0), Vector2.new(0, vs.Y), Vector2.new(vs.X, vs.Y), vs / 2 } do
+		local ray = cam:ViewportPointToRay(sp.X, sp.Y)
+		local p0 = o:PointToObjectSpace(ray.Origin)
+		local d = o:VectorToObjectSpace(ray.Direction)
+		if d.Z >= -1e-4 then
+			escape = true -- ce rayon ne rencontre pas le plan devant l'œil
+		else
+			local t = -p0.Z / d.Z
+			local hit = p0 + d * t
+			x0, x1 = math.min(x0, hit.X), math.max(x1, hit.X)
+			y0, y1 = math.min(y0, hit.Y), math.max(y1, hit.Y)
 		end
-		local o = v.opening.CFrame
-		local h = v.opening.Size.Y
-		-- repère « bas de l'ouverture » ↔ « sol sous l'arrivée »
-		local openingBase = o * CFrame.new(0, -h / 2, 0)
-		local arrivalBase = v.arrival.CFrame * CFrame.new(0, -3, 0)
-		local map = arrivalBase * openingBase:Inverse()
-		local eyeLocal = o:PointToObjectSpace(eye.Position)
-		local dist = math.max(0.6, eyeLocal.Z) -- l'œil est côté +Z (devant)
-		local mappedEye = map * eye.Position
-		local mappedCenter = map * o.Position
-		v.cam.CFrame = CFrame.lookAt(mappedEye, mappedCenter)
-		v.cam.FieldOfView = math.clamp(2 * math.deg(math.atan((h / 2) / dist)), 10, 120)
 	end
+	if escape then
+		x0, x1, y0, y1 = -W / 2, W / 2, -H / 2, H / 2
+	end
+	x0, x1 = math.max(x0, -W / 2), math.min(x1, W / 2)
+	y0, y1 = math.max(y0, -H / 2), math.min(y1, H / 2)
+	if x1 - x0 < 1e-3 or y1 - y0 < 1e-3 then
+		return nil
+	end
+	return { x0, x1, y0, y1 }
 end
 
-function PortalClient.start(cfg: any, rCross: RemoteFunction, onCross: () -> ())
+local function skyColor(elev: number): Color3
+	-- elev en radians au-dessus de l'horizon : horizon clair → zénith profond
+	local z = workspace:GetAttribute("PortalSkyZenith")
+	local hz = workspace:GetAttribute("PortalSkyHorizon")
+	local zen = if typeof(z) == "Color3" then z else SKY_ZENITH
+	local hor = if typeof(hz) == "Color3" then hz else SKY_HORIZON
+	local t = math.clamp(elev / math.rad(55), 0, 1)
+	return hor:Lerp(zen, math.sqrt(t))
+end
+
+local function updateView(v: View, cam: Camera)
+	local o = v.opening.CFrame
+	local W, H = v.opening.Size.X, v.opening.Size.Y
+	local eye = o:PointToObjectSpace(cam.CFrame.Position)
+	local ez = eye.Z
+	if ez <= 0.01 then
+		v.gui.Enabled = false
+		return
+	end
+	local r = visibleRegion(o, W, H, cam)
+	if not r then
+		v.gui.Enabled = false
+		return
+	end
+	local x0, x1, y0, y1 = r[1], r[2], r[3], r[4]
+	v.gui.Enabled = true
+	-- réglages d'étalonnage (outils de recette) : attributs Workspace facultatifs
+	local tune = workspace:GetAttribute("PortalViewAmbient")
+	if typeof(tune) == "Color3" then
+		v.vp.Ambient = tune
+	end
+	tune = workspace:GetAttribute("PortalViewLight")
+	if typeof(tune) == "Color3" then
+		v.vp.LightColor = tune
+	end
+	-- direction de lumière : celle du soleil, rendue plus verticale (la lumière du
+	-- ViewportFrame est bornée ; la vraie cour reçoit en plus la lumière du ciel au sol)
+	local steep = workspace:GetAttribute("PortalViewSteep")
+	local s0 = if typeof(steep) == "number" then steep else (cfg_steep or 0)
+	v.vp.LightDirection = ((-Lighting:GetSunDirection()).Unit * (1 - s0) + Vector3.new(0, -1, 0) * s0).Unit
+	-- compensation d'albédo, gains SCALAIRES (teinte préservée) : X = pelouse, Y = pierre
+	local g = workspace:GetAttribute("PortalGroundGain")
+	local gain = if typeof(g) == "Vector3" then g else (PortalClient.groundGain or Vector3.one)
+	if gain ~= v.gain then
+		v.gain = gain
+		for _, f in v.flats do
+			local c = f.color
+			local k = if f.lawn then gain.X else gain.Y
+			f.part.Color = Color3.new(math.min(1, c.R * k), math.min(1, c.G * k), math.min(1, c.B * k))
+		end
+	end
+	tune = workspace:GetAttribute("PortalViewTint")
+	if typeof(tune) == "Color3" then
+		v.vp.ImageColor3 = tune
+	end
+	local rw, rh = x1 - x0, y1 - y0
+	-- plan-support : exactement la région visible, un cheveu devant l'ouverture
+	v.proxy.Size = Vector3.new(rw, rh, 0.01)
+	v.proxy.CFrame = o * CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, 0.006)
+	-- caméra perpendiculaire à l'œil transposé ; demi-cadrage couvrant la région
+	local half = math.max(math.abs(x0 - eye.X), math.abs(x1 - eye.X), math.abs(y0 - eye.Y), math.abs(y1 - eye.Y)) * 1.01
+	local fov = math.clamp(2 * math.deg(math.atan(half / ez)), 1, 120)
+	half = ez * math.tan(math.rad(fov) / 2)
+	local M = mapping(v.opening, v.arrival)
+	v.cam.CFrame = M * o * CFrame.new(eye.X, eye.Y, ez) -- regard -Z local : perpendiculaire au plan
+	v.cam.FieldOfView = fov
+	-- densité de pixels : la région visible ≈ TARGET_PX, image complète bornée
+	local k = math.min(TARGET_PX / math.max(rw, rh), MAX_VP_PX / (2 * half))
+	v.gui.PixelsPerStud = k
+	local size = 2 * half * k
+	v.sky.Size = UDim2.fromOffset(size, size)
+	v.sky.Position = UDim2.fromOffset((eye.X - half - x0) * k, (y1 - (eye.Y + half)) * k)
+	-- dégradé du ciel : élévation de chaque bord vue depuis l'œil (horizon à mi-hauteur)
+	local top = math.atan(half / ez)
+	local kp = {}
+	for i = 0, 4 do
+		local f = i / 4
+		local e = math.atan((1 - 2 * f) * half / ez)
+		table.insert(kp, ColorSequenceKeypoint.new(f, skyColor(e)))
+	end
+	local _ = top
+	v.grad.Color = ColorSequence.new(kp)
+end
+
+function PortalClient.start(cfg: any, rCross: RemoteFunction, onCross: (string?) -> ())
+	local plr = Players.LocalPlayer
+	local VL = cfg.Portal.ViewLight or {}
+	PortalClient.groundGain = VL.GroundGain
+	cfg_steep = VL.Steep
+	SKY_ZENITH = VL.SkyZenith or SKY_ZENITH
+	SKY_HORIZON = VL.SkyHorizon or SKY_HORIZON
 	local prev: { [Instance]: number } = {}
-	local pending = false
-	return RunService.RenderStepped:Connect(function()
-		local char = Players.LocalPlayer.Character
+	local cooldownUntil = 0
+	local homeReverb = SoundService.AmbientReverb
+	plr.CharacterAdded:Connect(function()
+		prev = {}
+		SoundService.AmbientReverb = homeReverb
+	end)
+	local function setReverb(dest: Model?)
+		local r = dest and dest:GetAttribute("AmbientReverb")
+		if typeof(r) == "string" then
+			local ok, e = pcall(function()
+				return (Enum.ReverbType :: any)[r]
+			end)
+			if ok and e then
+				SoundService.AmbientReverb = e
+			end
+		end
+	end
+
+	-- mesure de continuité (recette) : image suivant la traversée vs image transposée
+	local probe: { cf: CFrame, vel: Vector3, frames: number }? = nil
+	-- Juste après la caméra Roblox (Camera = 200), avant le viewmodel et le rendu.
+	RunService:BindToRenderStep("PhotoPortals", Enum.RenderPriority.Camera.Value + 2, function(dt)
+		local cam = workspace.CurrentCamera
+		if probe then
+			probe.frames += 1
+			if probe.frames == 1 then
+				local c = cam.CFrame
+				local r0 = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local dPos = (c.Position - probe.cf.Position).Magnitude
+				local dAng = math.deg(math.acos(math.clamp(c.LookVector:Dot(probe.cf.LookVector), -1, 1)))
+				local v1 = if r0 then r0.AssemblyLinearVelocity else Vector3.zero
+				plr:SetAttribute("PhotoCrossContinuity", string.format("depl_image_suivante=%.3f attendu=%.3f rot=%.2f° vitesse=%.1f→%.1f",
+					dPos, probe.vel.Magnitude * dt, dAng, probe.vel.Magnitude, v1.Magnitude))
+				probe = nil
+			end
+		end
+		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local near = 0
 		for _, m in CollectionService:GetTagged(cfg.Tags.Placed) do
 			if m:GetAttribute("Kind") ~= "Portal" or not m:IsA("Model") then
 				continue
 			end
-			if cfg.Portal.LiveView then
-				attachView(cfg, m)
-			end
+			local v = if cfg.Portal.LiveView then attachView(cfg, m) else nil
 			local opening = m:FindFirstChild("Opening") :: BasePart?
-			local imgW = m:GetAttribute("ImgW") :: number?
-			if not (root and opening and imgW) then
+			if not (opening and root and char) then
 				continue
 			end
-			local l = opening.CFrame:PointToObjectSpace(root.Position)
+			local o = opening.CFrame
+			local W, H = opening.Size.X, opening.Size.Y
+			local eye = o:PointToObjectSpace(cam.CFrame.Position)
+			local inside = math.abs(eye.X) < W / 2 - 0.15 and eye.Y > -H / 2 and eye.Y < H / 2 - 0.1
+			-- abaissement du viewmodel à l'approche (dans l'axe de l'ouverture)
+			if inside and eye.Z > 0 then
+				near = math.max(near, math.clamp((TUCK_FAR - eye.Z) / (TUCK_FAR - TUCK_NEAR), 0, 1))
+			end
 			local before = prev[m]
-			prev[m] = l.Z
-			local inside = math.abs(l.X) < imgW / 2 and l.Y > -opening.Size.Y / 2 - 1 and l.Y < opening.Size.Y / 2 + 1
-			if before and before > 0 and l.Z <= 0 and inside and not pending then
-				pending = true
-				local cam = workspace.CurrentCamera
+			prev[m] = eye.Z
+			local arrival = v and v.arrival or arrivalFor(cfg, m:GetAttribute("DestinationId") :: string)
+			if before and before > TRIGGER and eye.Z <= TRIGGER and inside and os.clock() > cooldownUntil and arrival then
+				-- TRAVERSÉE : même image, même regard, même vitesse
+				local M = mapping(opening, arrival :: BasePart)
+				local preRoot = root.Position
+				local vel = root.AssemblyLinearVelocity
+				char:PivotTo(M * char:GetPivot())
+				local newVel = M:VectorToWorldSpace(vel)
+				root.AssemblyLinearVelocity = newVel
+				-- le déplacement d'un assemblage remet à zéro une partie de l'état physique du
+				-- Humanoid : on maintient la vitesse transposée sur les 3 pas physiques suivants
+				-- (sans la dépasser) pour qu'aucune image ne ralentisse
 				task.spawn(function()
-					local res = rCross:InvokeServer(m, root.Position)
-					Players.LocalPlayer:SetAttribute("PhotoLastCross", if res then (if res.ok then "ok" else res.err) else "nil")
-					if res and res.ok and typeof(res.delta) == "CFrame" then
-						-- caméra : même regard relatif de l'autre côté
-						local head = char and char:FindFirstChild("Head") :: BasePart?
-						local pos = if head then head.Position else cam.CFrame.Position
-						cam.CFrame = CFrame.new(pos) * res.delta * cam.CFrame.Rotation
-						onCross()
+					for _ = 1, 3 do
+						RunService.Stepped:Wait()
+						local hv = root.AssemblyLinearVelocity
+						local flat = Vector3.new(hv.X, 0, hv.Z)
+						local want = Vector3.new(newVel.X, 0, newVel.Z)
+						if flat.Magnitude < want.Magnitude * 0.95 and (char:FindFirstChildOfClass("Humanoid") :: Humanoid).MoveDirection.Magnitude > 0.1 then
+							root.AssemblyLinearVelocity = Vector3.new(want.X, hv.Y, want.Z)
+						end
 					end
-					prev = {}
-					pending = false
 				end)
+				cam.CFrame = M * cam.CFrame
+				cam.Focus = M * cam.Focus
+				cooldownUntil = os.clock() + 0.6
+				probe = { cf = cam.CFrame, vel = root.AssemblyLinearVelocity, frames = 0 }
+				prev = {}
+				local dest = destinationModel(m:GetAttribute("DestinationId") :: string)
+				setReverb(dest)
+				plr:SetAttribute("PhotoCrossCount", ((plr:GetAttribute("PhotoCrossCount") :: number?) or 0) + 1)
+				plr:SetAttribute("PhotoCrossLog", string.format("eye=%.3f vel=%.2f t=%.3f", eye.Z, vel.Magnitude, os.clock()))
+				onCross("pending")
+				task.spawn(function()
+					local res = rCross:InvokeServer(m, preRoot, root.Position)
+					plr:SetAttribute("PhotoLastCross", if res then (if res.ok then "ok" else res.err) else "nil")
+					if not (res and res.ok) then
+						-- refus serveur : retour exact à la pose d'avant
+						char:PivotTo(M:Inverse() * char:GetPivot())
+						workspace.CurrentCamera.CFrame = M:Inverse() * workspace.CurrentCamera.CFrame
+						SoundService.AmbientReverb = homeReverb
+					end
+					onCross(if res and res.ok then "ok" else "refused")
+				end)
+				break
 			end
 		end
-		updateViews()
+		for _, v in views do
+			if v.portal.Parent then
+				updateView(v, cam)
+			end
+		end
+		plr:SetAttribute("PhotoPortalNear", near)
 	end)
 end
 
