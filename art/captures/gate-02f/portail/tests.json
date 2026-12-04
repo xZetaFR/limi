@@ -1,0 +1,104 @@
+{
+ "setup_portails": "1",
+ "ouverture": {
+  "c": [
+   4.141393,
+   3.3,
+   42.489925
+  ],
+  "look": [
+   -0.999999,
+   -0.001587
+  ],
+  "w": 5.627723,
+  "h": 6.6,
+  "floor": -0.0
+ },
+ "1_face": {
+  "traversees": 1,
+  "serveur": "ok",
+  "declenchement": "eye=-0.073 vel=16.00 sol_avant=2.998 sol_apres=2.998 t=18395.900",
+  "continuite": "ecart_oeil_predit=0.724 rot=0.00° vitesse=16.0→16.0",
+  "arrivee_cour": true,
+  "rootZ": 608.2,
+  "vitesse_finale": 0.0,
+  "duree_s": 4.0,
+  "controle_apres": true
+ },
+ "2_diagonale": {
+  "traversees": 1,
+  "serveur": "ok",
+  "declenchement": "eye=-0.018 vel=16.00 sol_avant=2.997 sol_apres=2.997 t=18400.867",
+  "continuite": "ecart_oeil_predit=0.190 rot=0.00° vitesse=16.0→12.2",
+  "arrivee_cour": true,
+  "rootZ": 607.2,
+  "vitesse_finale": 0.0,
+  "duree_s": 4.1,
+  "controle_apres": true
+ },
+ "3_lent": {
+  "traversees": 1,
+  "serveur": "ok",
+  "declenchement": "eye=-0.140 vel=15.99 sol_avant=2.998 sol_apres=2.998 t=18406.584",
+  "continuite": "ecart_oeil_predit=0.408 rot=0.00° vitesse=16.0→15.9",
+  "arrivee_cour": true,
+  "rootZ": 616.9,
+  "vitesse_finale": 0.0,
+  "duree_s": 8.1,
+  "controle_apres": true
+ },
+ "4_marche_normale": {
+  "traversees": 1,
+  "serveur": "ok",
+  "declenchement": "eye=-0.007 vel=16.00 sol_avant=2.998 sol_apres=2.998 t=18415.349",
+  "continuite": "ecart_oeil_predit=0.000 rot=0.00° vitesse=16.0→16.0",
+  "arrivee_cour": true,
+  "rootZ": 613.3,
+  "vitesse_finale": 0.0,
+  "duree_s": 4.5,
+  "controle_apres": true
+ },
+ "5_course": {
+  "traversees": 1,
+  "serveur": "ok",
+  "declenchement": "eye=-0.177 vel=26.00 sol_avant=2.992 sol_apres=2.992 t=18420.767",
+  "continuite": "ecart_oeil_predit=0.973 rot=0.00° vitesse=26.0→26.0",
+  "arrivee_cour": true,
+  "rootZ": 611.3,
+  "vitesse_finale": 0.0,
+  "duree_s": 4.1,
+  "controle_apres": true
+ },
+ "6_camera_en_mouvement": {
+  "traversees": 1,
+  "serveur": "ok",
+  "declenchement": "eye=0.054 vel=16.00 sol_avant=2.998 sol_apres=2.998 t=18425.766",
+  "continuite": "ecart_oeil_predit=0.657 rot=7.75° vitesse=16.0→16.0",
+  "arrivee_cour": true,
+  "rootZ": 611.0,
+  "vitesse_finale": 0.0,
+  "duree_s": 4.1,
+  "controle_apres": true
+ },
+ "arret_avant_seuil_mesure": {
+  "count": "6",
+  "server": "ok",
+  "log": "eye=0.054 vel=16.00 sol_avant=2.998 sol_apres=2.998 t=18425.766",
+  "continuity": "ecart_oeil_predit=0.657 rot=7.75° vitesse=16.0→16.0",
+  "rootZ": 42.5,
+  "camZ": 42.5,
+  "speed": 0.0
+ },
+ "7_arret_puis_reprise": {
+  "traversees": 1,
+  "serveur": "ok",
+  "declenchement": "eye=0.060 vel=16.00 sol_avant=2.998 sol_apres=2.998 t=18432.566",
+  "continuite": "ecart_oeil_predit=0.659 rot=0.00° vitesse=16.0→16.0",
+  "arrivee_cour": true,
+  "rootZ": 605.9,
+  "vitesse_finale": 0.0,
+  "duree_s": 5.4,
+  "controle_apres": true
+ },
+ "console": ""
+}

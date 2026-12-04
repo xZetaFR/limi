@@ -11,8 +11,9 @@
 --    l'ouverture réellement visible à l'écran, avec une densité de pixels adaptée :
 --    l'image reste nette jusqu'au seuil.
 -- 2) TRAVERSÉE LOCALE, MÊME IMAGE. Quand l'ŒIL (pas le centre du corps) atteint le plan,
---    le personnage, la caméra et la vitesse sont transposés dans la même image (après la
---    caméra Roblox, avant le rendu) : position, orientation, vitesse et hauteur conservées,
+--    le personnage, la caméra et la vitesse sont transposés avant le rendu de cette image
+--    (Gate 02F : après la simulation physique, œil prédit — sinon le contrôleur du Humanoid
+--    perd 30 % du premier pas) : position, orientation, vitesse et hauteur conservées,
 --    aucune image intermédiaire. Le serveur VALIDE ensuite (géométrie, délai, débit) ; en cas
 --    de refus, retour exact à la pose d'avant. Une surveillance serveur renvoie en arrière
 --    tout joueur entré dans une destination sans traversée validée.
@@ -279,11 +280,9 @@ function PortalClient.start(cfg: any, rCross: RemoteFunction, onCross: (string?)
 	cfg_steep = VL.Steep
 	SKY_ZENITH = VL.SkyZenith or SKY_ZENITH
 	SKY_HORIZON = VL.SkyHorizon or SKY_HORIZON
-	local prev: { [Instance]: number } = {}
 	local cooldownUntil = 0
 	local homeReverb = SoundService.AmbientReverb
 	plr.CharacterAdded:Connect(function()
-		prev = {}
 		SoundService.AmbientReverb = homeReverb
 	end)
 	local function setReverb(dest: Model?)
@@ -300,76 +299,65 @@ function PortalClient.start(cfg: any, rCross: RemoteFunction, onCross: (string?)
 
 	-- mesure de continuité (recette) : image suivant la traversée vs image transposée
 	local probe: { cf: CFrame, vel: Vector3, frames: number }? = nil
-	-- Juste après la caméra Roblox (Camera = 200), avant le viewmodel et le rendu.
-	RunService:BindToRenderStep("PhotoPortals", Enum.RenderPriority.Camera.Value + 2, function(dt)
+	local floorParams = RaycastParams.new()
+	floorParams.RespectCanCollide = true
+	local function floorGap(char: Model, root: BasePart): number
+		-- hauteur de la racine au-dessus du sol COLLISIONNABLE (recette du rebond vertical)
+		floorParams.FilterDescendantsInstances = { char, workspace.CurrentCamera }
+		local r = workspace:Raycast(root.Position, Vector3.new(0, -12, 0), floorParams)
+		return if r then root.Position.Y - r.Position.Y else -1
+	end
+	local rendered: { [Instance]: number } = {} -- profondeur de l'œil à la dernière image rendue
+	local lastRenderRoot: Vector3? = nil
+
+	-- TRAVERSÉE (Gate 02F) : décidée et exécutée APRÈS la simulation physique (Heartbeat).
+	-- Mesure (tools/portal_transfer_lab.py) : un transfert fait AVANT la simulation (rendu ou
+	-- Stepped) fait calculer le pas suivant au contrôleur du Humanoid avec l'état de contact
+	-- au sol de l'ancien emplacement : le premier pas ne parcourt que 70 % de la distance,
+	-- le second 77 %. Fait après la simulation, aucune perte. L'œil de l'image suivante est
+	-- prédit (caméra de la dernière image + déplacement de la racine depuis) : la traversée
+	-- a lieu avant le rendu de l'image où l'œil aurait franchi le seuil.
+	RunService.Heartbeat:Connect(function()
 		local cam = workspace.CurrentCamera
-		if probe then
-			probe.frames += 1
-			if probe.frames == 1 then
-				local c = cam.CFrame
-				local r0 = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-				local dPos = (c.Position - probe.cf.Position).Magnitude
-				local dAng = math.deg(math.acos(math.clamp(c.LookVector:Dot(probe.cf.LookVector), -1, 1)))
-				local v1 = if r0 then r0.AssemblyLinearVelocity else Vector3.zero
-				plr:SetAttribute("PhotoCrossContinuity", string.format("depl_image_suivante=%.3f attendu=%.3f rot=%.2f° vitesse=%.1f→%.1f",
-					dPos, probe.vel.Magnitude * dt, dAng, probe.vel.Magnitude, v1.Magnitude))
-				probe = nil
-			end
-		end
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local near = 0
+		if not (char and root and lastRenderRoot) or os.clock() <= cooldownUntil then
+			return
+		end
+		local eyeNext = cam.CFrame.Position + (root.Position - lastRenderRoot)
 		for _, m in CollectionService:GetTagged(cfg.Tags.Placed) do
 			if m:GetAttribute("Kind") ~= "Portal" or not m:IsA("Model") then
 				continue
 			end
-			local v = if cfg.Portal.LiveView then attachView(cfg, m) else nil
 			local opening = m:FindFirstChild("Opening") :: BasePart?
-			if not (opening and root and char) then
+			local before = rendered[m]
+			if not (opening and before) then
 				continue
 			end
 			local o = opening.CFrame
 			local W, H = opening.Size.X, opening.Size.Y
-			local eye = o:PointToObjectSpace(cam.CFrame.Position)
+			local eye = o:PointToObjectSpace(eyeNext)
 			local inside = math.abs(eye.X) < W / 2 - 0.15 and eye.Y > -H / 2 and eye.Y < H / 2 - 0.1
-			-- abaissement du viewmodel à l'approche (dans l'axe de l'ouverture)
-			if inside and eye.Z > 0 then
-				near = math.max(near, math.clamp((TUCK_FAR - eye.Z) / (TUCK_FAR - TUCK_NEAR), 0, 1))
-			end
-			local before = prev[m]
-			prev[m] = eye.Z
+			local v = views[m]
 			local arrival = v and v.arrival or arrivalFor(cfg, m:GetAttribute("DestinationId") :: string)
-			if before and before > TRIGGER and eye.Z <= TRIGGER and inside and os.clock() > cooldownUntil and arrival then
-				-- TRAVERSÉE : même image, même regard, même vitesse
+			if before > TRIGGER and eye.Z <= TRIGGER and inside and arrival then
 				local M = mapping(opening, arrival :: BasePart)
 				local preRoot = root.Position
 				local vel = root.AssemblyLinearVelocity
+				local gap0 = floorGap(char, root)
 				char:PivotTo(M * char:GetPivot())
-				local newVel = M:VectorToWorldSpace(vel)
-				root.AssemblyLinearVelocity = newVel
-				-- le déplacement d'un assemblage remet à zéro une partie de l'état physique du
-				-- Humanoid : on maintient la vitesse transposée sur les 3 pas physiques suivants
-				-- (sans la dépasser) pour qu'aucune image ne ralentisse
-				task.spawn(function()
-					for _ = 1, 3 do
-						RunService.Stepped:Wait()
-						local hv = root.AssemblyLinearVelocity
-						local flat = Vector3.new(hv.X, 0, hv.Z)
-						local want = Vector3.new(newVel.X, 0, newVel.Z)
-						if flat.Magnitude < want.Magnitude * 0.95 and (char:FindFirstChildOfClass("Humanoid") :: Humanoid).MoveDirection.Magnitude > 0.1 then
-							root.AssemblyLinearVelocity = Vector3.new(want.X, hv.Y, want.Z)
-						end
-					end
-				end)
+				root.AssemblyLinearVelocity = M:VectorToWorldSpace(vel)
 				cam.CFrame = M * cam.CFrame
 				cam.Focus = M * cam.Focus
+				local gap1 = floorGap(char, root)
 				cooldownUntil = os.clock() + 0.6
-				probe = { cf = cam.CFrame, vel = root.AssemblyLinearVelocity, frames = 0 }
-				prev = {}
+				probe = { cf = CFrame.new(M * eyeNext) * cam.CFrame.Rotation, vel = root.AssemblyLinearVelocity, frames = 0 }
+				rendered = {}
+				lastRenderRoot = nil
 				local dest = destinationModel(m:GetAttribute("DestinationId") :: string)
 				setReverb(dest)
 				plr:SetAttribute("PhotoCrossCount", ((plr:GetAttribute("PhotoCrossCount") :: number?) or 0) + 1)
-				plr:SetAttribute("PhotoCrossLog", string.format("eye=%.3f vel=%.2f t=%.3f", eye.Z, vel.Magnitude, os.clock()))
+				plr:SetAttribute("PhotoCrossLog", string.format("eye=%.3f vel=%.2f sol_avant=%.3f sol_apres=%.3f t=%.3f", eye.Z, vel.Magnitude, gap0, gap1, os.clock()))
 				onCross("pending")
 				task.spawn(function()
 					local res = rCross:InvokeServer(m, preRoot, root.Position)
@@ -382,8 +370,51 @@ function PortalClient.start(cfg: any, rCross: RemoteFunction, onCross: (string?)
 					end
 					onCross(if res and res.ok then "ok" else "refused")
 				end)
-				break
+				return
 			end
+		end
+	end)
+
+	-- Juste après la caméra Roblox (Camera = 200), avant le viewmodel et le rendu : vue,
+	-- abaissement du viewmodel, mémoire de l'œil rendu.
+	RunService:BindToRenderStep("PhotoPortals", Enum.RenderPriority.Camera.Value + 2, function(dt)
+		local cam = workspace.CurrentCamera
+		local char = plr.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if probe then
+			probe.frames += 1
+			if probe.frames == 1 then
+				local c = cam.CFrame
+				local dPos = (c.Position - probe.cf.Position).Magnitude
+				local dAng = math.deg(math.acos(math.clamp(c.LookVector:Dot(probe.cf.LookVector), -1, 1)))
+				local v1 = if root then root.AssemblyLinearVelocity else Vector3.zero
+				plr:SetAttribute("PhotoCrossContinuity", string.format("ecart_oeil_predit=%.3f rot=%.2f° vitesse=%.1f→%.1f",
+					dPos, dAng, probe.vel.Magnitude, v1.Magnitude))
+				probe = nil
+			end
+		end
+		lastRenderRoot = if root then root.Position else nil
+		local near = 0
+		for _, m in CollectionService:GetTagged(cfg.Tags.Placed) do
+			if m:GetAttribute("Kind") ~= "Portal" or not m:IsA("Model") then
+				continue
+			end
+			if cfg.Portal.LiveView then
+				attachView(cfg, m)
+			end
+			local opening = m:FindFirstChild("Opening") :: BasePart?
+			if not opening then
+				continue
+			end
+			local o = opening.CFrame
+			local W, H = opening.Size.X, opening.Size.Y
+			local eye = o:PointToObjectSpace(cam.CFrame.Position)
+			local inside = math.abs(eye.X) < W / 2 - 0.15 and eye.Y > -H / 2 and eye.Y < H / 2 - 0.1
+			-- abaissement du viewmodel à l'approche (dans l'axe de l'ouverture)
+			if inside and eye.Z > 0 then
+				near = math.max(near, math.clamp((TUCK_FAR - eye.Z) / (TUCK_FAR - TUCK_NEAR), 0, 1))
+			end
+			rendered[m] = eye.Z
 		end
 		for _, v in views do
 			if v.portal.Parent then

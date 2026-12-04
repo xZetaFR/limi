@@ -21,7 +21,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import portal_harness as H  # noqa: E402
 
-OUT = pathlib.Path("art/captures/gate-02e/portail")
+OUT = pathlib.Path(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--out=")), "art/captures/gate-02e/portail"))
 OUT.mkdir(parents=True, exist_ok=True)
 R = {}
 VIDEO = "--video" in sys.argv
